@@ -22,7 +22,8 @@ import {
   Code,
   Award,
   Bot,
-  Sparkles
+  Sparkles,
+  Plug
 } from 'lucide-react';
 import { Button } from '@/components/ui/button_component';
 import { Tooltip } from '@radix-ui/themes';
@@ -142,6 +143,11 @@ const settingsItems: MenuItem[] = [
     path: '/dashboard/profile', 
     name: 'Profil', 
     icon: <User className="h-5 w-5" />
+  },
+  {
+    path: '/dashboard/mcp',
+    name: 'Accès MCP',
+    icon: <Plug className="h-5 w-5" />
   },
 ];
 
