@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { getPostLoginRedirect } from "@/lib/postLoginRedirect";
 import { useAuthStore } from "@/stores/auth_store";
 import { useRouter } from "next/navigation";
 import { motion } from 'framer-motion';
@@ -44,7 +45,7 @@ export default function DashboardLoginPage() {
     setIsSubmitting(true);
     try {
       const result = await login(values.email, values.password);
-      if (result) router.push("/dashboard");
+      if (result) router.push(getPostLoginRedirect());
       else toast.error('Échec de la connexion. Veuillez vérifier vos identifiants.');
     } catch (error) {
       toast.error('Échec de la connexion. Veuillez vérifier vos identifiants.');
