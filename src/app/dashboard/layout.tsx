@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useAuthStore } from "@/stores/auth_store";
+import { clearPostLoginRedirect, getPostLoginRedirect, rememberPostLoginRedirect } from "@/lib/postLoginRedirect";
 import { usePathname, useRouter } from "next/navigation";
 import { LoadingSpinner } from "@/components/ui/loading_spinner";
 import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
@@ -24,8 +25,14 @@ const DashboardLayoutContent = ({ children }: DashboardLayoutProps) => {
   const pathname = usePathname();
   const { isCollapsed, isMobile } = useSidebar();
 
+  // Au premier rendu côté client, le store persistant renvoie encore son état initial
+  // (isAuthenticated = false) le temps de l'hydratation React : sans cette attente, un
+  // chargement direct d'une page du dashboard redirigeait à tort vers le login.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
+
   useEffect(() => {
-    if (authLoading) return;
+    if (!hydrated || authLoading) return;
     
     console.log('DashboardLayout - pathname:', pathname);
     console.log('DashboardLayout - isAuthenticated:', isAuthenticated);
@@ -36,13 +43,17 @@ const DashboardLayoutContent = ({ children }: DashboardLayoutProps) => {
     
     
     if (!isAuthenticated && !isPublicPage) {
+      // Mémorise la page demandée (ex: consentement OAuth MCP) pour y revenir après connexion
+      rememberPostLoginRedirect(pathname + window.location.search);
       router.replace("/dashboard/login");
     } else if (isAuthenticated && pathname === "/dashboard/login") {
-      router.replace("/dashboard");
+      router.replace(getPostLoginRedirect());
+    } else if (isAuthenticated) {
+      clearPostLoginRedirect();
     }
-  }, [isAuthenticated, authLoading, pathname, router]);
+  }, [hydrated, isAuthenticated, authLoading, pathname, router]);
 
-  if (authLoading) {
+  if (!hydrated || authLoading) {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
         <div className="flex flex-col items-center space-y-4">
