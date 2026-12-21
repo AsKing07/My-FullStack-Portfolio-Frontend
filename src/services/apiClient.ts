@@ -53,7 +53,10 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // Un 401 sur la connexion elle-même signifie "identifiants incorrects" : on laisse la page
+    // de login afficher l'erreur au lieu de la recharger (ce qui masquait le message)
+    const isAuthAttempt = originalRequest?.url?.includes('/auth/login') || originalRequest?.url?.includes('/auth/refresh');
+    if (error.response?.status === 401 && !originalRequest._retry && !isAuthAttempt) {
       originalRequest._retry = true;
       const { refreshToken, setToken, logout } = useAuthStore.getState();
 
