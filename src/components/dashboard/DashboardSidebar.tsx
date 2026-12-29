@@ -23,7 +23,8 @@ import {
   Award,
   Bot,
   Sparkles,
-  Plug
+  Plug,
+  BookOpen
 } from 'lucide-react';
 import { Button } from '@/components/ui/button_component';
 import { Tooltip } from '@radix-ui/themes';
@@ -148,6 +149,14 @@ const settingsItems: MenuItem[] = [
     path: '/dashboard/mcp',
     name: 'Accès MCP',
     icon: <Plug className="h-5 w-5" />
+  },
+];
+
+const helpItems: MenuItem[] = [
+  {
+    path: '/dashboard/documentation',
+    name: 'Documentation',
+    icon: <BookOpen className="h-5 w-5" />
   },
 ];
 
@@ -342,6 +351,14 @@ export default function DashboardSidebar({ user }: DashboardSidebarProps) {
           <NavGroup 
             title={!isCollapsed ? "Compte" : undefined}
             items={settingsItems}
+            isCollapsed={isCollapsed}
+            pathname={pathname}
+            collapse={collapse}
+            isMobile={isMobile}
+          />
+          <NavGroup 
+            title={!isCollapsed ? "Aide" : undefined}
+            items={helpItems}
             isCollapsed={isCollapsed}
             pathname={pathname}
             collapse={collapse}
