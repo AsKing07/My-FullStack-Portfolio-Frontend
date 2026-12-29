@@ -157,7 +157,7 @@
   },
   "Contact": {
     "pageTitle": "Contact",
-    "pageSubtitle": "Envie de discuter d'un projet ou simplement de dire bonjour ? N'hésitez pas à me contacter !",
+    "pageSubtitle": "Envie de discuter d'un projet ou simplement de dire bonjour ? N'hésitez pas à me contacter !",
     "sendMessage": "Envoyez-moi un message",
     "form": {
       "name": "Nom *",
@@ -176,7 +176,7 @@
       "messagePlaceholder": "Votre message...",
       "sending": "Envoi...",
       "send": "Envoyer le message",
-      "successToast": "Message envoyé avec succès !",
+      "successToast": "Message envoyé avec succès !",
       "errorToast": "Erreur lors de l'envoi du message"
     },
     "infoLabels": {
@@ -195,9 +195,9 @@
     "errorPrefix": "Erreur lors du chargement des informations de contact :"
   },
   "Chatbot": {
-    "title": "Une question sur Charbel ?",
+    "title": "Une question sur Charbel ?",
     "subtitle": "Demande-moi son parcours, ses compétences ou ses projets",
-    "welcome": "Salut ! Pose-moi une question sur le parcours, les compétences, l'expérience ou les projets de Charbel.",
+    "welcome": "Salut ! Pose-moi une question sur le parcours, les compétences, l'expérience ou les projets de Charbel.",
     "inputPlaceholder": "Écris ta question...",
     "send": "Envoyer",
     "open": "Ouvrir le chat",
@@ -269,6 +269,10 @@
     }
   },
   "Nav": {
+    "skipToContent": "Aller au contenu",
+    "language": "Langue",
+    "switchToLight": "Passer en mode clair",
+    "switchToDark": "Passer en mode sombre",
     "home": "Accueil",
     "about": "À propos",
     "experience": "Expérience",
@@ -290,6 +294,10 @@
     "languageSwitcherAriaLabel": "Changer de langue"
   },
   "Footer": {
+    "explore": "Explorer",
+    "connect": "Me suivre",
+    "rights": "Tous droits réservés.",
+    "builtWith": "Conçu et développé par",
     "madeWithPrefix": "Portfolio. Réalisé avec",
     "madeWithSuffix": "par",
     "github": "GitHub",
@@ -309,7 +317,7 @@
       "discoverStory": "Découvrir mon parcours",
       "downloadResume": "Télécharger le CV",
       "downloadToast": "Téléchargement du CV en cours...",
-      "downloadSuccess": "Téléchargement du CV terminé !",
+      "downloadSuccess": "Téléchargement du CV terminé !",
       "availableForOpportunities": "Disponible pour de nouvelles opportunités",
       "profileAlt": "Photo de profil"
     },
@@ -347,7 +355,7 @@
     "cta": {
       "titlePrefix": "Prêt à",
       "titleHighlight": "collaborer",
-      "subtitle": "Donnons vie à vos idées ! Je suis passionné par la création de solutions innovantes et j'aimerais échanger sur votre prochain projet.",
+      "subtitle": "Donnons vie à vos idées ! Je suis passionné par la création de solutions innovantes et j'aimerais échanger sur votre prochain projet.",
       "letsTalk": "Discutons-en",
       "responseTime": "Je réponds généralement sous 24 heures",
       "statsProjects": "Projets réalisés",

@@ -7,14 +7,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useExperiences } from '@/hooks/useExperience';
 import { ExperienceType } from '@/types/Experience/Experience';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card_component';
 import { Input } from '@/components/ui/form/input_component';
-import { TextArea } from '@radix-ui/themes';
+import { Textarea } from '@/components/ui/form/textarea_component';
 import { Button } from '@/components/ui/button_component';
-import { Select } from '@radix-ui/themes';
-import { Checkbox } from '@radix-ui/themes';
+import { Select, Switch } from '@radix-ui/themes';
 import { useToast } from '@/hooks/useToast';
 
+import { FormSection, Field } from '@/components/ui/form_section';
 const formSchema = z.object({
   title: z.string().min(2, 'Titre requis'),
   titleFr: z.string().optional(),
@@ -40,6 +39,8 @@ const formSchema = z.object({
 });
 
 type FormValues = z.infer<typeof formSchema>;
+
+
 
 export default function EditExperiencePage() {
     const { toast } = useToast();
@@ -107,37 +108,50 @@ export default function EditExperiencePage() {
     }
   };
 
+  const errors = form.formState.errors;
+
   return (
-    <div className="max-w-2xl mx-auto py-8">
-      <Card>
-        <CardHeader>
-          <CardTitle>Modifier l'expérience</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <div>
-              <Input {...form.register('title')} placeholder="Titre du poste (EN)" />
-              {form.formState.errors.title && (
-                <p className="text-red-500 text-sm mt-1">{form.formState.errors.title.message}</p>
-              )}
-            </div>
+    <div className="mx-auto w-full max-w-3xl">
+      <div className="mb-8">
+        <h1 className="type-title1">Modifier l’expérience</h1>
+        <p className="type-callout mt-2 text-muted-foreground">Mettez à jour les informations de ce poste.</p>
+      </div>
 
-            <Input {...form.register('titleFr')} placeholder="Titre du poste (FR)" />
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+        <FormSection title="Poste" description="Intitulé, entreprise et type de contrat.">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <Field id="title" label="Titre du poste (EN)" required error={errors.title?.message}>
+              <Input
+                id="title"
+                {...form.register('title')}
+                placeholder="Software Engineer"
+                aria-invalid={!!errors.title}
+                aria-describedby={errors.title ? 'title-error' : undefined}
+              />
+            </Field>
+            <Field id="titleFr" label="Titre du poste (FR)">
+              <Input id="titleFr" {...form.register('titleFr')} placeholder="Ingénieur logiciel" />
+            </Field>
+          </div>
 
-            <div>
-              <Input {...form.register('company')} placeholder="Entreprise" />
-              {form.formState.errors.company && (
-                <p className="text-red-500 text-sm mt-1">{form.formState.errors.company.message}</p>
-              )}
-            </div>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <Field id="company" label="Entreprise" required error={errors.company?.message}>
+              <Input
+                id="company"
+                {...form.register('company')}
+                placeholder="Nom de l’entreprise"
+                aria-invalid={!!errors.company}
+                aria-describedby={errors.company ? 'company-error' : undefined}
+              />
+            </Field>
+            <Field id="location" label="Lieu">
+              <Input id="location" {...form.register('location')} placeholder="Paris, à distance…" />
+            </Field>
+          </div>
 
-            <Input {...form.register('location')} placeholder="Lieu" />
-            <TextArea {...form.register('description')} placeholder="Description (EN)" rows={3} />
-            <TextArea {...form.register('descriptionFr')} placeholder="Description (FR)" rows={3} />
-            <Input {...form.register('technologies')} placeholder="Technologies (séparées par des virgules)" />
-            
-            <Select.Root value={form.watch('type')} onValueChange={val => form.setValue('type', val as ExperienceType)}>
-              <Select.Trigger placeholder='Type de contrat' />
+          <Field id="type" label="Type de contrat">
+            <Select.Root size="3" value={form.watch('type')} onValueChange={val => form.setValue('type', val as ExperienceType)}>
+              <Select.Trigger id="type" placeholder='Type de contrat' className="w-full" />
               <Select.Content>
                 <Select.Item value={ExperienceType.FULLTIME}>CDI</Select.Item>
                 <Select.Item value={ExperienceType.PARTTIME}>Temps partiel</Select.Item>
@@ -148,53 +162,82 @@ export default function EditExperiencePage() {
                 <Select.Item value={ExperienceType.VOLUNTEER}>Bénévolat</Select.Item>
               </Select.Content>
             </Select.Root>
-            
-            <div className="flex gap-2 items-center">
-              <Checkbox 
-                checked={form.watch('current')} 
-                onCheckedChange={val => {
-                  form.setValue('current', !!val);
-                  // Effacer la date de fin si emploi actuel
-                  if (val) {
-                    form.setValue('endDate', undefined);
-                  }
-                }} 
-              />
-              <span>Poste actuel</span>
-            </div>
-            
+          </Field>
+        </FormSection>
+
+        <FormSection title="Période" description="La date de fin n’est pas demandée pour un poste actuel.">
+          <div className="flex items-center justify-between gap-4">
             <div>
+              <label htmlFor="current" className="type-callout font-medium">Poste actuel</label>
+              <p className="type-footnote text-muted-foreground">J’occupe toujours ce poste.</p>
+            </div>
+            <Switch
+              id="current"
+              checked={form.watch('current')}
+              onCheckedChange={val => {
+                form.setValue('current', !!val);
+                // Effacer la date de fin si emploi actuel
+                if (val) {
+                  form.setValue('endDate', undefined);
+                }
+              }}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <Field id="startDate" label="Date de début" required error={errors.startDate?.message}>
               <Input
+                id="startDate"
                 type="date"
                 {...form.register('startDate', { valueAsDate: true })}
-                placeholder="Date de début"
+                aria-invalid={!!errors.startDate}
+                aria-describedby={errors.startDate ? 'startDate-error' : undefined}
               />
-              {form.formState.errors.startDate && (
-                <p className="text-red-500 text-sm mt-1">{form.formState.errors.startDate.message}</p>
-              )}
-            </div>
-            
+            </Field>
+
             {!form.watch('current') && (
-              <div>
+              <Field id="endDate" label="Date de fin" required error={errors.endDate?.message}>
                 <Input
+                  id="endDate"
                   type="date"
                   {...form.register('endDate', { valueAsDate: true })}
-                  placeholder="Date de fin"
+                  aria-invalid={!!errors.endDate}
+                  aria-describedby={errors.endDate ? 'endDate-error' : undefined}
                 />
-                {form.formState.errors.endDate && (
-                  <p className="text-red-500 text-sm mt-1">{form.formState.errors.endDate.message}</p>
-                )}
-              </div>
+              </Field>
             )}
-            
-            <div className="flex justify-end">
-              <Button type="submit" disabled={loading}>
-                Enregistrer
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+          </div>
+        </FormSection>
+
+        <FormSection title="Description" description="Missions, réalisations et outils utilisés.">
+          <Field id="description" label="Description (EN)">
+            <Textarea id="description" {...form.register('description')} placeholder="What you built and achieved…" rows={4} />
+          </Field>
+          <Field id="descriptionFr" label="Description (FR)">
+            <Textarea id="descriptionFr" {...form.register('descriptionFr')} placeholder="Vos missions et réalisations…" rows={4} />
+          </Field>
+          <Field id="technologies" label="Technologies" hint="Séparées par des virgules.">
+            <Input
+              id="technologies"
+              {...form.register('technologies')}
+              placeholder="React, Node.js, PostgreSQL"
+              aria-describedby="technologies-hint"
+            />
+          </Field>
+        </FormSection>
+
+        <div className="sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-2xl border border-hairline p-3 pl-5 material-chrome shadow-[var(--shadow-card)]">
+          <p className="type-footnote hidden text-muted-foreground sm:block">* Champs obligatoires</p>
+          <div className="ml-auto flex gap-2">
+            <Button type="button" variant="secondary" onClick={() => router.push('/dashboard/experiences')}>
+              Annuler
+            </Button>
+            <Button type="submit" disabled={loading}>
+              Enregistrer
+            </Button>
+          </div>
+        </div>
+      </form>
     </div>
   );
 }

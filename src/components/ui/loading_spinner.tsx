@@ -9,8 +9,9 @@ interface LoadingSpinnerProps {
 export function LoadingSpinner({ size = "md", className }: LoadingSpinnerProps) {
   return (
     <div
+      role="status"
       className={cn(
-        "animate-spin rounded-full border-2 border-current border-t-transparent min-h-full w-full flex items-center justify-center",
+        "animate-spin rounded-full border-2 border-foreground/15 border-t-foreground/60",
         {
           "h-4 w-4": size === "sm",
           "h-6 w-6": size === "md",

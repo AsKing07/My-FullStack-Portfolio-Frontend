@@ -1,20 +1,15 @@
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
 
 interface AnimatePulseProps {
   className?: string;
   children?: React.ReactNode;
 }
 
+/** Bloc squelette pendant un chargement (la pulsation s'arrête si « Réduire les animations » est actif). */
 export default function AnimatePulse({ className, children }: AnimatePulseProps) {
   return (
-    <motion.div
-      className={cn("animate-pulse bg-gray-200 dark:bg-gray-700 rounded", className)}
-      initial={{ opacity: 0.5 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 1, repeat: Infinity, repeatType: "reverse" }}
-    >
+    <div className={cn("skeleton", className)} aria-hidden="true">
       {children}
-    </motion.div>
+    </div>
   );
 }

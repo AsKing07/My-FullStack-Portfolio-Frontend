@@ -1,17 +1,17 @@
-
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
+/**
+ * Carte : surface blanche (gris très sombre en mode sombre), bord fin, coins arrondis continus.
+ * Ajouter `surface-interactive` quand toute la carte est cliquable.
+ */
 const Card = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn(
-      "rounded-lg border bg-card text-card-foreground shadow-sm cursor-pointer",
-      className
-    )}
+    className={cn("surface-card", className)}
     {...props}
   />
 ))
@@ -21,7 +21,7 @@ const CardHeader = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("flex flex-col space-y-1.5 p-6", className)} {...props} />
+  <div ref={ref} className={cn("flex flex-col gap-1.5 p-6", className)} {...props} />
 ))
 CardHeader.displayName = "CardHeader"
 
@@ -31,10 +31,7 @@ const CardTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <h3
     ref={ref}
-    className={cn(
-      "text-2xl font-semibold leading-none tracking-tight",
-      className
-    )}
+    className={cn("type-title3 text-card-foreground", className)}
     {...props}
   />
 ))
@@ -46,7 +43,7 @@ const CardDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <p
     ref={ref}
-    className={cn("text-sm text-muted-foreground", className)}
+    className={cn("type-callout text-muted-foreground", className)}
     {...props}
   />
 ))

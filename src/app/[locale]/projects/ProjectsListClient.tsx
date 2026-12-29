@@ -1,29 +1,78 @@
 "use client";
 
 import { useTranslations, useLocale } from "next-intl";
-import { Badge } from "@/components/ui/badge_component";
+import { motion } from "framer-motion";
+import { Badge, type BadgeProps } from "@/components/ui/badge_component";
 import { Button } from "@/components/ui/button_component";
-import { ExternalLink, Github, Figma, Calendar, Layers, ChevronLeft, ChevronRight } from "lucide-react";
+import { Reveal, springs } from "@/components/ui/motion";
+import { ArrowUpRight, Github, Figma, Layers, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn, formatDateShort, pickLocalized } from "@/lib/utils";
-import { useState } from "react";
+import { useId, useState } from "react";
 import Image from "next/image";
 import { Project } from "@/types/Project/Project";
 import { Category } from "@/types/Category/Category";
 
-const statusColors: Record<string, string> = {
-  DRAFT: "bg-gray-400",
-  PUBLISHED: "bg-green-600",
-  ARCHIVED: "bg-yellow-600",
+/** Statuts : couleurs de statut du système uniquement (publié = succès, archivé = avertissement). */
+const statusVariants: Record<string, BadgeProps["variant"]> = {
+  DRAFT: "secondary",
+  PUBLISHED: "success",
+  ARCHIVED: "warning",
 };
+
+const MAX_VISIBLE_TECHS = 4;
 
 interface ProjectsListClientProps {
   projects: Project[];
   categories: Category[];
 }
 
+/** Pastilles de filtre : la pastille sombre glisse vers l'option choisie (ressort sans rebond). */
+function FilterChips({
+  options,
+  value,
+  onChange,
+}: {
+  options: { key: string; value: string | null; label: string }[];
+  value: string | null;
+  onChange: (value: string | null) => void;
+}) {
+  const thumbId = useId();
+  return (
+    <div className="flex flex-wrap gap-2" role="group">
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <button
+            key={option.key}
+            type="button"
+            onClick={() => onChange(option.value)}
+            aria-pressed={active}
+            className={cn(
+              "relative h-9 cursor-pointer rounded-full px-4 type-footnote font-medium transition-colors duration-200",
+              active
+                ? "text-background"
+                : "bg-foreground/[0.05] text-foreground hover:bg-foreground/[0.08] active:bg-foreground/[0.1]"
+            )}
+          >
+            {active && (
+              <motion.span
+                layoutId={`project-filter-thumb-${thumbId}`}
+                className="absolute inset-0 rounded-full bg-foreground"
+                transition={springs.snappy}
+              />
+            )}
+            <span className="relative">{option.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function ProjectsListClient({ projects, categories }: ProjectsListClientProps) {
   const t = useTranslations("Projects");
+  const tHome = useTranslations("Home");
   const locale = useLocale();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -58,156 +107,175 @@ export function ProjectsListClient({ projects, categories }: ProjectsListClientP
     setCurrentPage(1);
   };
 
-  return (
-    <div className="min-h-screen w-full bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 py-12">
-      <div className="container mx-auto px-4">
-        <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-12 drop-shadow flex justify-center items-center gap-3">
-          <Layers className="w-10 h-10 text-blue-600" />
-          {t("pageTitle")}
-        </h1>
+  const categoryOptions = [
+    { key: "__all", value: null, label: t("all") },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ...(categories.length > 0 ? categories : projectCategories).map((cat: any) => ({
+      key: typeof cat === "string" ? cat : cat.id,
+      value: typeof cat === "string" ? cat : cat.name,
+      label: typeof cat === "string" ? cat : cat.name,
+    })),
+  ];
 
+  const iconLinkClass =
+    "relative z-10 inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors duration-200 hover:bg-foreground/[0.06] hover:text-foreground active:bg-foreground/[0.1]";
+
+  return (
+    <div className="w-full pb-24 sm:pb-32">
+      <header className="container pb-12 pt-16 sm:pt-24">
+        <Reveal className="max-w-2xl">
+          <span className="mb-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Layers className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <h1 className="type-title1 text-foreground">{t("pageTitle")}</h1>
+          <p className="type-lead mt-3 text-muted-foreground">{tHome("projects.subtitle")}</p>
+        </Reveal>
+      </header>
+
+      <div className="container">
         {/* Filtres par catégorie */}
-        <div className="flex flex-wrap gap-3 mb-10">
-          <Badge
-            variant={selectedCategory === null ? "default" : "outline"}
-            className={cn(
-              "cursor-pointer px-4 py-2 text-base",
-              selectedCategory === null
-                ? "bg-gradient-to-r from-blue-600 to-purple-600 text-white"
-                : "hover:bg-blue-100 dark:hover:bg-blue-900"
-            )}
-            onClick={() => handleCategoryChange(null)}
-          >
-            {t("all")}
-          </Badge>
-          {(categories.length > 0 ? categories : projectCategories).map((cat: any) => (
-            <Badge
-              key={typeof cat === "string" ? cat : cat.id}
-              variant={selectedCategory === (typeof cat === "string" ? cat : cat.name) ? "default" : "outline"}
-              className={cn(
-                "cursor-pointer px-4 py-2 text-base",
-                selectedCategory === (typeof cat === "string" ? cat : cat.name)
-                  ? "bg-gradient-to-r from-blue-600 to-purple-600 text-white"
-                  : "hover:bg-blue-100 dark:hover:bg-blue-900"
-              )}
-              onClick={() => handleCategoryChange(typeof cat === "string" ? cat : cat.name)}
-            >
-              {typeof cat === "string" ? cat : cat.name}
-            </Badge>
-          ))}
+        <div className="mb-10">
+          <FilterChips value={selectedCategory} onChange={handleCategoryChange} options={categoryOptions} />
         </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-10">
-          {(Array.isArray(currentProjects) ? currentProjects : [])
-            .map((project) => (
-              <div
-                key={project.id}
-                className="bg-white/90 dark:bg-slate-900/90 rounded-2xl shadow-xl border border-blue-100 dark:border-blue-900 hover:shadow-2xl transition flex flex-col"
-              >
-                {project.image && (
-                  <Image
-                    width={400}
-                    height={200}
-                    src={project.image}
-                    alt={pickLocalized(project.title, project.titleFr, locale)}
-                    className="rounded-t-2xl w-full h-48 object-cover border-b border-blue-100 dark:border-blue-900"
-                    priority={!!project.featured}
-                    placeholder="blur"
-                    blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAIAAoDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAhEAACAQMDBQAAAAAAAAAAAAABAgMABAUGIWGRkbHB0f/EABUBAQEAAAAAAAAAAAAAAAAAAAMF/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAECEgMRkf/aAAwDAQACEQMRAD8AltJagyeH0AthI5xdrLcNM91BF5pX2HaH9bcfaSXWGaRmknyJckliyjqTzSlT54b6bk+h0R//2Q=="
-                  />
-                )}
-                <div className="p-6 flex flex-col flex-1">
-                  <div className="flex items-center gap-2 mb-2">
-                    <h2 className="text-xl font-semibold">{pickLocalized(project.title, project.titleFr, locale)}</h2>
-                    <Badge className={cn("ml-2", statusColors[project.status], "text-white")}>
-                      {t(`status.${project.status}` as Parameters<typeof t>[0])}
-                    </Badge>
-                    {project.featured && (
-                      <span className="ml-2 px-2 py-1 rounded bg-gradient-to-r from-blue-600 to-purple-600 text-xs text-white font-bold shadow">
-                        {t("featured")}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                    <Calendar className="w-4 h-4" />
-                    {project.startDate &&
-                      formatDateShort(project.startDate)}
-                    {project.endDate && (
-                      <>
-                        {" - "}
-                        {formatDateShort(project.endDate)}
-                      </>
-                    )}
-                    {project.category && (
-                      <>
-                        <span className="mx-2">•</span>
-                        <span className="font-medium">{project.category.name}</span>
-                      </>
-                    )}
-                  </div>
-                  <div className="text-blue-600 dark:text-blue-400 font-medium mb-2">
-                    {pickLocalized(project.shortDesc, project.shortDescFr, locale) ||
-                      pickLocalized(project.description, project.descriptionFr, locale).slice(0, 120) + "..."}
-                  </div>
-                  {project.technologies && (
-                    <div className="flex flex-wrap gap-2 mb-4">
-                      {project.technologies.split(",").map((tech) => (
-                        <Badge key={tech.trim()} variant="secondary" className="text-xs bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200">
-                          {tech.trim()}
-                        </Badge>
-                      ))}
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {(Array.isArray(currentProjects) ? currentProjects : []).map((project, i) => {
+            const title = pickLocalized(project.title, project.titleFr, locale);
+            const techs = project.technologies
+              ? project.technologies.split(",").map((tech) => tech.trim()).filter(Boolean)
+              : [];
+            return (
+              <Reveal key={project.id} delay={i * 0.06} className="h-full">
+                {/* Carte entièrement cliquable : le lien du titre couvre la carte, les liens externes restent au-dessus */}
+                <article className="group surface-card surface-interactive relative flex h-full flex-col overflow-hidden">
+                  {project.image && (
+                    <div className="relative aspect-[16/10] overflow-hidden bg-muted">
+                      <Image
+                        fill
+                        sizes="(min-width: 1024px) 360px, (min-width: 768px) 50vw, 100vw"
+                        src={project.image}
+                        alt={title}
+                        className="object-cover transition-transform duration-700 ease-[var(--ease-out-quint)] group-hover:scale-[1.03]"
+                        priority={!!project.featured}
+                        placeholder="blur"
+                        blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAIAAoDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAhEAACAQMDBQAAAAAAAAAAAAABAgMABAUGIWGRkbHB0f/EABUBAQEAAAAAAAAAAAAAAAAAAAMF/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAECEgMRkf/aAAwDAQACEQMRAD8AltJagyeH0AthI5xdrLcNM91BF5pX2HaH9bcfaSXWGaRmknyJckliyjqTzSlT54b6bk+h0R//2Q=="
+                      />
                     </div>
                   )}
-                  <div className="flex items-center justify-between mt-auto">
-                    <div className="flex gap-3">
-                      {project.liveUrl && (
-                        <Link href={project.liveUrl} target="_blank" rel="noopener noreferrer">
-                          <span title={t("viewLive")}>
-                            <ExternalLink className="w-5 h-5 text-blue-600 hover:text-blue-800 transition" />
-                          </span>
-                        </Link>
+                  <div className="flex flex-1 flex-col p-6">
+                    <p className="type-footnote text-muted-foreground tabular-nums">
+                      {project.startDate && formatDateShort(project.startDate, locale)}
+                      {project.endDate && <> – {formatDateShort(project.endDate, locale)}</>}
+                      {project.category && (
+                        <>
+                          {(project.startDate || project.endDate) && <span aria-hidden="true"> · </span>}
+                          <span className="font-medium text-muted-foreground">{project.category.name}</span>
+                        </>
                       )}
-                      {project.githubUrl && (
-                        <Link href={project.githubUrl} target="_blank" rel="noopener noreferrer">
-                          <span title={t("viewGithub")}>
-                            <Github className="w-5 h-5 text-gray-700 dark:text-gray-200 hover:text-black dark:hover:text-white transition" />
-                          </span>
-                        </Link>
-                      )}
-                      {project.figmaUrl && (
-                        <Link href={project.figmaUrl} target="_blank" rel="noopener noreferrer">
-                          <span title={t("viewFigma")}>
-                            <Figma className="w-5 h-5 text-pink-500 hover:text-pink-700 transition" />
-                          </span>
-                        </Link>
-                      )}
+                    </p>
+
+                    <h2 className="type-title3 mt-2 line-clamp-2 text-foreground">
+                      <Link
+                        href={`/projects/${project.slug}`}
+                        className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none after:rounded-[inherit] focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring"
+                      >
+                        {title}
+                      </Link>
+                    </h2>
+
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <Badge variant={statusVariants[project.status] ?? "secondary"}>
+                        {t(`status.${project.status}` as Parameters<typeof t>[0])}
+                      </Badge>
+                      {project.featured && <Badge variant="default">{t("featured")}</Badge>}
                     </div>
-                    <Link href={`/projects/${project.slug}`}>
-                      <Button size="sm" variant="outline" className="text-xs">
+
+                    <p className="type-callout mt-3 line-clamp-3 text-muted-foreground">
+                      {pickLocalized(project.shortDesc, project.shortDescFr, locale) ||
+                        pickLocalized(project.description, project.descriptionFr, locale).slice(0, 120) + "..."}
+                    </p>
+
+                    {techs.length > 0 && (
+                      <div className="mt-4 flex flex-wrap gap-1.5">
+                        {techs.slice(0, MAX_VISIBLE_TECHS).map((tech) => (
+                          <Badge key={tech} variant="secondary">
+                            {tech}
+                          </Badge>
+                        ))}
+                        {techs.length > MAX_VISIBLE_TECHS && (
+                          <Badge variant="outline">
+                            {tHome("projects.moreTech", { count: techs.length - MAX_VISIBLE_TECHS })}
+                          </Badge>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="mt-auto flex items-center justify-between gap-3 pt-5">
+                      <span className="link-chevron type-callout" aria-hidden="true">
                         {t("moreDetails")}
-                      </Button>
-                    </Link>
+                        <ChevronRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+                      </span>
+                      <div className="-mr-2 flex items-center gap-0.5">
+                        {project.liveUrl && (
+                          <Link
+                            href={project.liveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={t("viewLive")}
+                            title={t("viewLive")}
+                            className={iconLinkClass}
+                          >
+                            <ArrowUpRight className="h-[1.125rem] w-[1.125rem]" aria-hidden="true" />
+                          </Link>
+                        )}
+                        {project.githubUrl && (
+                          <Link
+                            href={project.githubUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={t("viewGithub")}
+                            title={t("viewGithub")}
+                            className={iconLinkClass}
+                          >
+                            <Github className="h-[1.125rem] w-[1.125rem]" aria-hidden="true" />
+                          </Link>
+                        )}
+                        {project.figmaUrl && (
+                          <Link
+                            href={project.figmaUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={t("viewFigma")}
+                            title={t("viewFigma")}
+                            className={iconLinkClass}
+                          >
+                            <Figma className="h-[1.125rem] w-[1.125rem]" aria-hidden="true" />
+                          </Link>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            ))}
+                </article>
+              </Reveal>
+            );
+          })}
         </div>
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex justify-center items-center gap-4 mt-12">
+          <div className="mt-12 flex items-center justify-center gap-2 sm:gap-3">
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => setCurrentPage(currentPage - 1)}
               disabled={currentPage === 1}
-              className="flex items-center gap-2"
             >
-              <ChevronLeft className="w-4 h-4" />
-              {t("previous")}
+              <ChevronLeft aria-hidden="true" />
+              <span className="hidden sm:inline">{t("previous")}</span>
+              <span className="sr-only sm:hidden">{t("previous")}</span>
             </Button>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
               {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
                 // Afficher seulement quelques pages autour de la page actuelle
                 if (
@@ -215,27 +283,27 @@ export function ProjectsListClient({ projects, categories }: ProjectsListClientP
                   page === totalPages ||
                   (page >= currentPage - 2 && page <= currentPage + 2)
                 ) {
+                  const active = currentPage === page;
                   return (
-                    <Button
+                    <button
+                      type="button"
                       key={page}
-                      variant={currentPage === page ? "default" : "outline"}
-                      size="sm"
                       onClick={() => setCurrentPage(page)}
+                      aria-current={active ? "page" : undefined}
                       className={cn(
-                        "w-10 h-10",
-                        currentPage === page && "bg-gradient-to-r from-blue-600 to-purple-600 text-white"
+                        "h-9 min-w-9 cursor-pointer rounded-full px-2 type-footnote font-medium tabular-nums transition-colors duration-200",
+                        active
+                          ? "bg-foreground text-background"
+                          : "text-foreground hover:bg-foreground/[0.06] active:bg-foreground/[0.1]"
                       )}
                     >
                       {page}
-                    </Button>
+                    </button>
                   );
-                } else if (
-                  page === currentPage - 3 ||
-                  page === currentPage + 3
-                ) {
+                } else if (page === currentPage - 3 || page === currentPage + 3) {
                   return (
-                    <span key={page} className="px-2 text-gray-500">
-                      ...
+                    <span key={page} className="px-1 type-footnote text-tertiary-foreground" aria-hidden="true">
+                      …
                     </span>
                   );
                 }
@@ -244,23 +312,23 @@ export function ProjectsListClient({ projects, categories }: ProjectsListClientP
             </div>
 
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => setCurrentPage(currentPage + 1)}
               disabled={currentPage === totalPages}
-              className="flex items-center gap-2"
             >
-              {t("next")}
-              <ChevronRight className="w-4 h-4" />
+              <span className="hidden sm:inline">{t("next")}</span>
+              <span className="sr-only sm:hidden">{t("next")}</span>
+              <ChevronRight aria-hidden="true" />
             </Button>
           </div>
         )}
 
         {/* Informations de pagination */}
-        <div className="text-center mt-6 text-sm text-gray-600 dark:text-gray-400">
+        <p className="mt-6 text-center type-footnote text-muted-foreground tabular-nums">
           {t("showingRange", { start: startIndex + 1, end: Math.min(endIndex, totalProjects), total: totalProjects })}
           {selectedCategory && t("inCategory", { category: selectedCategory })}
-        </div>
+        </p>
       </div>
     </div>
   );

@@ -1,18 +1,20 @@
 "use client"
 
 import { useState, useCallback, useMemo, useEffect, useRef } from "react"
+import { createPortal } from "react-dom"
 import { useTranslations } from "next-intl"
-import { Link, usePathname, useRouter } from "@/i18n/navigation"
+import { AnimatePresence, motion, type PanInfo } from "framer-motion"
+import { Link, usePathname } from "@/i18n/navigation"
 import NextLink from "next/link"
-import { Menu, X, ChevronDown } from "lucide-react"
+import { ChevronDown, ChevronRight, LayoutDashboard, X } from "lucide-react"
 import { DropdownMenu } from "@radix-ui/themes"
 import { Button } from "@/components/ui/button_component"
 import { cn } from "@/lib/utils"
 import { useAuthStore } from "@/stores/auth_store"
 import { ThemeToggle } from "../ui/theme_toggle"
 import { LanguageSwitcher } from "../ui/language_switcher"
+import { springs } from "../ui/motion"
 
-// Types pour une meilleure sécurité de type
 interface NavigationItem {
   name: string
   href: string
@@ -22,113 +24,69 @@ interface NavigationItem {
 
 interface HeaderProps {
   className?: string
-  variant?: 'default' | 'transparent' | 'solid'
   showAuthButton?: boolean
   navigation?: NavigationItem[]
 }
 
-// Hook personnalisé pour la gestion du menu mobile
-const useMobileMenu = () => {
+/** Projection d'élan (fonction de décélération d'Apple) : où le geste s'arrêterait si on le laissait filer. */
+function projectMomentum(velocity: number, decelerationRate = 0.998) {
+  return ((velocity / 1000) * decelerationRate) / (1 - decelerationRate)
+}
+
+/** Bord de défilement : le filet sous la barre n'apparaît que quand du contenu passe dessous. */
+function useScrolled(threshold = 4) {
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > threshold)
+    onScroll()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [threshold])
+  return scrolled
+}
+
+function useMobileMenu() {
   const [isOpen, setIsOpen] = useState(false)
-  const menuRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
 
-  // Optimisation des handlers avec useCallback
-  const openMenu = useCallback(() => {
-    setIsOpen(true)
-    // Gestion du focus pour l'accessibilité
-    setTimeout(() => {
-      const firstFocusable = menuRef.current?.querySelector(
-        'a, button, [tabindex]:not([tabindex="-1"])'
-      ) as HTMLElement
-      firstFocusable?.focus()
-    }, 100)
-  }, [])
-
+  const openMenu = useCallback(() => setIsOpen(true), [])
   const closeMenu = useCallback(() => {
     setIsOpen(false)
-    // Retour du focus au bouton pour l'accessibilité
     buttonRef.current?.focus()
   }, [])
 
-  // Gestion des événements clavier
-  const handleKeyDown = useCallback((event: KeyboardEvent) => {
-    if (event.key === 'Escape' && isOpen) {
-      closeMenu()
-    }
-  }, [isOpen, closeMenu])
-
-  // Gestion des clics à l'extérieur
-  const handleClickOutside = useCallback((event: MouseEvent) => {
-    if (isOpen && menuRef.current && !menuRef.current.contains(event.target as Node)) {
-      closeMenu()
-    }
-  }, [isOpen, closeMenu])
-
   useEffect(() => {
-    if (isOpen) {
-      document.addEventListener('keydown', handleKeyDown)
-      document.addEventListener('mousedown', handleClickOutside)
-      // Prévention du scroll en arrière-plan
-      document.body.style.overflow = 'hidden'
-      
-      return () => {
-        document.removeEventListener('keydown', handleKeyDown)
-        document.removeEventListener('mousedown', handleClickOutside)
-        document.body.style.overflow = 'unset'
-      }
+    if (!isOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeMenu()
     }
-  }, [isOpen, handleKeyDown, handleClickOutside])
+    document.addEventListener("keydown", onKeyDown)
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    // Focus sur le premier lien, sans attendre la fin de l'animation
+    const firstFocusable = panelRef.current?.querySelector<HTMLElement>("a, button")
+    firstFocusable?.focus({ preventScroll: true })
+    return () => {
+      document.removeEventListener("keydown", onKeyDown)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [isOpen, closeMenu])
 
-  return {
-    isOpen,
-    openMenu,
-    closeMenu,
-    menuRef,
-    buttonRef
-  }
+  return { isOpen, openMenu, closeMenu, panelRef, buttonRef }
 }
 
-// Hook personnalisé pour la gestion du focus
-const useFocusManagement = () => {
-  const [focusedIndex, setFocusedIndex] = useState(-1)
-  
-  const handleKeyNavigation = useCallback((event: React.KeyboardEvent, itemsLength: number) => {
-    switch (event.key) {
-      case 'ArrowDown':
-        event.preventDefault()
-        setFocusedIndex(prev => (prev + 1) % itemsLength)
-        break
-      case 'ArrowUp':
-        event.preventDefault()
-        setFocusedIndex(prev => (prev - 1 + itemsLength) % itemsLength)
-        break
-      case 'Home':
-        event.preventDefault()
-        setFocusedIndex(0)
-        break
-      case 'End':
-        event.preventDefault()
-        setFocusedIndex(itemsLength - 1)
-        break
-    }
-  }, [])
-
-  return { focusedIndex, handleKeyNavigation, setFocusedIndex }
-}
-
-export function Header({
-  className = "",
-  variant = 'default',
-  showAuthButton = true,
-  navigation
-}: HeaderProps) {
-  const t = useTranslations('Nav')
+export function Header({ className = "", showAuthButton = true, navigation }: HeaderProps) {
+  const t = useTranslations("Nav")
   const pathname = usePathname()
-  const router = useRouter()
   const { isAuthenticated } = useAuthStore()
-  const { isOpen, openMenu, closeMenu, menuRef, buttonRef } = useMobileMenu()
-  const { focusedIndex, handleKeyNavigation, setFocusedIndex } = useFocusManagement()
+  const { isOpen, openMenu, closeMenu, panelRef, buttonRef } = useMobileMenu()
+  const scrolled = useScrolled()
+  // Le menu mobile est rendu dans <body> : le flou de la barre (backdrop-filter) ferait
+  // sinon de l'en-tête le repère des éléments « fixed », et le panneau y serait enfermé.
+  const [portalReady, setPortalReady] = useState(false)
+  useEffect(() => setPortalReady(true), [])
+  const [hovered, setHovered] = useState<string | null>(null)
 
   const navigationItems: NavigationItem[] = useMemo(() => navigation ?? [
     { name: t('home'), href: "/" },
@@ -142,242 +100,237 @@ export function Header({
     { name: t('contact'), href: "/contact" },
   ], [navigation, t])
 
-  // Sous-ensemble affiché directement sur desktop ; le reste est regroupé sous "Plus"
+  // Sous-ensemble affiché directement sur grand écran ; le reste est regroupé sous « Plus »
   const moreHrefs = useMemo(() => ["/about", "/education", "/certifications", "/github-stats", "/blog"], [])
-  const mainNavItems = useMemo(
-    () => navigationItems.filter((item) => !moreHrefs.includes(item.href)),
-    [navigationItems, moreHrefs]
+  const mainNavItems = useMemo(() => navigationItems.filter((item) => !moreHrefs.includes(item.href)), [navigationItems, moreHrefs])
+  const moreNavItems = useMemo(() => navigationItems.filter((item) => moreHrefs.includes(item.href)), [navigationItems, moreHrefs])
+
+  const isActive = useCallback(
+    (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)),
+    [pathname]
   )
-  const moreNavItems = useMemo(
-    () => navigationItems.filter((item) => moreHrefs.includes(item.href)),
-    [navigationItems, moreHrefs]
-  )
-  const isMoreActive = useMemo(
-    () => moreNavItems.some((item) => item.href === pathname),
-    [moreNavItems, pathname]
-  )
+  const isMoreActive = moreNavItems.some((item) => isActive(item.href))
 
-  // Mémorisation des styles de variantes
-  const headerStyles = useMemo(() => {
-    const baseStyles = "sticky top-0 z-50 w-full border-b transition-all duration-300"
-    
-    switch (variant) {
-      case 'transparent':
-        return cn(baseStyles, "bg-transparent backdrop-blur-sm")
-      case 'solid':
-        return cn(baseStyles, "bg-background border-border")
-      default:
-        return cn(baseStyles, "bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60")
-    }
-  }, [variant])
+  // La pastille suit le survol, puis revient sur la page active
+  const pillTarget = hovered ?? (mainNavItems.find((item) => isActive(item.href))?.href ?? (isMoreActive ? "more" : null))
 
-  // Optimisation du handler de navigation
-  const handleNavigation = useCallback((href: string) => {
-    closeMenu()
-    router.push(href)
-  }, [closeMenu, router])
-
-  // Optimisation du handler de clic sur un élément de navigation
-  const handleNavigationClick = useCallback((item: NavigationItem) => (event: React.MouseEvent) => {
-    event.preventDefault()
-    handleNavigation(item.href)
-  }, [handleNavigation])
-
-  // Mémorisation des éléments de navigation (desktop, items principaux uniquement)
-  const navigationElements = useMemo(() => {
-    return mainNavItems.map((item, index) => (
-      <Link
-        key={item.name}
-        href={item.href}
-        className={cn(
-          "text-sm font-medium transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-md px-2 py-1",
-          pathname === item.href
-            ? "text-primary"
-            : "text-muted-foreground"
-        )}
-        onClick={handleNavigationClick(item)}
-        onFocus={() => setFocusedIndex(index)}
-        aria-current={pathname === item.href ? 'page' : undefined}
-        tabIndex={focusedIndex === index ? 0 : -1}
-      >
-        {item.name}
-      </Link>
-    ))
-  }, [mainNavItems, pathname, handleNavigationClick, focusedIndex, setFocusedIndex])
-
-  // Mémorisation des éléments de navigation mobile
-  const mobileNavigationElements = useMemo(() => {
-    return navigationItems.map((item, index) => (
-      <Link
-        key={item.name}
-        href={item.href}
-        className={cn(
-          "block rounded-md px-3 py-2 text-base font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2",
-          pathname === item.href 
-            ? "bg-accent text-primary" 
-            : "text-foreground"
-        )}
-        onClick={handleNavigationClick(item)}
-        aria-current={pathname === item.href ? 'page' : undefined}
-      >
-        {item.name}
-      </Link>
-    ))
-  }, [navigationItems, pathname, handleNavigationClick])
+  const handleDragEnd = (_: unknown, info: PanInfo) => {
+    const panelWidth = panelRef.current?.offsetWidth ?? 360
+    const projected = info.offset.x + projectMomentum(info.velocity.x)
+    if (projected > panelWidth * 0.45) closeMenu()
+  }
 
   return (
-    <header className={cn(headerStyles, className)} role="banner">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between">
-          {/* Logo */}
-          <Link
-            href="/"
-            className="text-xl font-bold text-gradient focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-md"
-            aria-label={t('logoAriaLabel')}
-          >
-            Charbel's Portfolio
-          </Link>
+    <header
+      className={cn(
+        "sticky top-0 z-50 w-full material-chrome transition-[box-shadow] duration-300",
+        scrolled ? "shadow-[0_1px_0_var(--hairline)]" : "shadow-[0_1px_0_transparent]",
+        className
+      )}
+      role="banner"
+    >
+      <a
+        href="#contenu"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-10 focus:rounded-full focus:bg-card focus:px-4 focus:py-2 focus:text-sm"
+      >
+        {t('skipToContent')}
+      </a>
+      <div className="container flex h-14 items-center justify-between gap-4">
+        <Link
+          href="/"
+          className="type-headline shrink-0 rounded-md text-foreground transition-opacity hover:opacity-70 active:opacity-50"
+          aria-label={t('logoAriaLabel')}
+        >
+          Charbel Sonon
+        </Link>
 
-          {/* Desktop Navigation */}
-          <nav
-            className="hidden lg:flex items-center space-x-6"
-            role="navigation"
-            aria-label={t('mainNavAriaLabel')}
-            onKeyDown={(e) => handleKeyNavigation(e, mainNavItems.length)}
-          >
-            {navigationElements}
-
-            <DropdownMenu.Root>
-              <DropdownMenu.Trigger>
-                <button
-                  type="button"
-                  className={cn(
-                    "flex items-center gap-1 text-sm font-medium transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-md px-2 py-1",
-                    isMoreActive ? "text-primary" : "text-muted-foreground"
-                  )}
-                  aria-label={t('moreNavAriaLabel')}
-                >
-                  {t('more')}
-                  <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </DropdownMenu.Trigger>
-              <DropdownMenu.Content align="end">
-                {moreNavItems.map((item) => (
-                  <DropdownMenu.Item key={item.name} asChild>
-                    <Link
-                      href={item.href}
-                      onClick={handleNavigationClick(item)}
-                      aria-current={pathname === item.href ? 'page' : undefined}
-                    >
-                      {item.name}
-                    </Link>
-                  </DropdownMenu.Item>
-                ))}
-              </DropdownMenu.Content>
-            </DropdownMenu.Root>
-          </nav>
-
-          {/* Right section */}
-          <div className="flex items-center space-x-4">
-            <LanguageSwitcher />
-            <ThemeToggle />
-            {showAuthButton && isAuthenticated && (
-              <Button variant="outline" size="sm" asChild>
-                <NextLink
-                  href="/dashboard"
-                  className="focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-                >
-                  {t('dashboard')}
-                </NextLink>
-              </Button>
-            )}
-
-            {/* Mobile menu button */}
-            <div className="lg:hidden">
-              <Button
-                ref={buttonRef}
-                variant="ghost"
-                size="icon"
-                onClick={openMenu}
-                aria-expanded={isOpen}
-                aria-controls="mobile-menu"
-                aria-label={isOpen ? t('closeMenu') : t('openMenu')}
-                className="focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+        {/* Navigation grand écran */}
+        <nav
+          className="hidden lg:flex items-center gap-0.5"
+          aria-label={t('mainNavAriaLabel')}
+          onMouseLeave={() => setHovered(null)}
+        >
+          {mainNavItems.map((item) => {
+            const active = isActive(item.href)
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onMouseEnter={() => setHovered(item.href)}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "relative rounded-full px-3.5 py-1.5 text-[0.875rem] font-medium tracking-[-0.006em] transition-colors duration-200",
+                  active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                )}
               >
-                <span className="sr-only">
-                  {isOpen ? t('closeMenu') : t('openMenu')}
-                </span>
-                <Menu className="h-6 w-6" aria-hidden="true" />
-              </Button>
-            </div>
-          </div>
+                {pillTarget === item.href && (
+                  <motion.span
+                    layoutId="nav-pill"
+                    className={cn("absolute inset-0 rounded-full", active && !hovered ? "bg-foreground/[0.07]" : "bg-foreground/[0.05]")}
+                    transition={springs.snappy}
+                  />
+                )}
+                <span className="relative">{item.name}</span>
+              </Link>
+            )
+          })}
+
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger>
+              <button
+                type="button"
+                onMouseEnter={() => setHovered("more")}
+                className={cn(
+                  "relative flex items-center gap-1 rounded-full px-3.5 py-1.5 text-[0.875rem] font-medium tracking-[-0.006em] transition-colors duration-200 cursor-pointer",
+                  isMoreActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                )}
+                aria-label={t('moreNavAriaLabel')}
+              >
+                {pillTarget === "more" && (
+                  <motion.span
+                    layoutId="nav-pill"
+                    className={cn("absolute inset-0 rounded-full", isMoreActive && !hovered ? "bg-foreground/[0.07]" : "bg-foreground/[0.05]")}
+                    transition={springs.snappy}
+                  />
+                )}
+                <span className="relative">{t('more')}</span>
+                <ChevronDown className="relative h-3.5 w-3.5 opacity-70" aria-hidden="true" />
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Content align="center" variant="soft" color="gray" sideOffset={8} className="min-w-48">
+              {moreNavItems.map((item) => (
+                <DropdownMenu.Item key={item.href} asChild>
+                  <Link
+                    href={item.href}
+                    aria-current={isActive(item.href) ? 'page' : undefined}
+                    className={cn(isActive(item.href) && "font-semibold")}
+                  >
+                    {item.name}
+                  </Link>
+                </DropdownMenu.Item>
+              ))}
+            </DropdownMenu.Content>
+          </DropdownMenu.Root>
+        </nav>
+
+        <div className="flex items-center gap-1.5">
+          <LanguageSwitcher className="hidden sm:flex" />
+          <ThemeToggle />
+          {showAuthButton && isAuthenticated && (
+            <Button variant="tinted" size="sm" asChild className="hidden sm:inline-flex">
+              <NextLink href="/dashboard">{t('dashboard')}</NextLink>
+            </Button>
+          )}
+
+          <Button
+            ref={buttonRef}
+            variant="ghost"
+            size="icon"
+            onClick={openMenu}
+            aria-expanded={isOpen}
+            aria-controls="mobile-menu"
+            aria-label={isOpen ? t('closeMenu') : t('openMenu')}
+            className="lg:hidden"
+          >
+            <span aria-hidden="true" className="flex w-[18px] flex-col gap-[5px]">
+              <span className="h-[1.5px] w-full rounded-full bg-current" />
+              <span className="h-[1.5px] w-full rounded-full bg-current" />
+            </span>
+          </Button>
         </div>
       </div>
 
-      {/* Mobile Menu */}
-      {isOpen && (
-     <>
-  {/* Overlay */}
-  <div 
-    className="lg:hidden fixed inset-0 z-40 bg-black/20 backdrop-blur-sm"
-    aria-hidden="true"
-  />
-  
-  {/* Menu Panel */}
-  <div 
-    ref={menuRef}
-    id="mobile-menu"
-    className="lg:hidden fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-white dark:bg-slate-900 text-foreground shadow-xl border-l"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="mobile-menu-title"
-  >
-    <div className="flex items-center justify-between p-6 border-b bg-white dark:bg-slate-900 text-foreground">
-      <h2 id="mobile-menu-title" className="text-lg font-semibold">
-        {t('mobileMenuTitle')}
-      </h2>
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={closeMenu}
-        aria-label={t('closeMenu')}
-        className="focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-      >
-        <span className="sr-only">{t('closeMenu')}</span>
-        <X className="h-6 w-6" aria-hidden="true" />
-      </Button>
-    </div>
+      {/* Menu mobile : panneau qui suit le doigt et se ferme d'un geste vers la droite */}
+      {portalReady && createPortal(
+      <AnimatePresence>
+        {isOpen && (
+          <>
+            <motion.div
+              key="scrim"
+              className="lg:hidden fixed inset-0 z-40 bg-[var(--scrim)]"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.25, ease: [0.28, 0.11, 0.32, 1] }}
+              onClick={closeMenu}
+              aria-hidden="true"
+            />
+            <motion.div
+              key="panel"
+              ref={panelRef}
+              id="mobile-menu"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="mobile-menu-title"
+              className="lg:hidden fixed inset-y-2 right-2 z-50 flex w-[min(24rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-[1.75rem] material-sheet text-foreground touch-pan-y"
+              initial={{ x: "105%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "105%" }}
+              transition={springs.default}
+              drag="x"
+              dragDirectionLock
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={{ left: 0.04, right: 0.9 }}
+              dragTransition={{ bounceStiffness: 400, bounceDamping: 40 }}
+              onDragEnd={handleDragEnd}
+            >
+              <div className="flex items-center justify-between px-5 pb-2 pt-4">
+                <h2 id="mobile-menu-title" className="type-title3">
+                  {t('mobileMenuTitle')}
+                </h2>
+                <Button variant="secondary" size="icon" onClick={closeMenu} aria-label={t('closeMenu')} className="h-8 w-8">
+                  <X className="!size-4" aria-hidden="true" />
+                </Button>
+              </div>
 
-    <div className="px-6 pt-4">
-      <LanguageSwitcher />
-    </div>
-    <nav
-      className="px-6 py-4 space-y-2 bg-white dark:bg-slate-900 rounded-b-2xl text-foreground"
-      role="navigation"
-      aria-label={t('mobileNavAriaLabel')}
-    >
-      {mobileNavigationElements}
-    </nav>
+              <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
+                <nav aria-label={t('mobileNavAriaLabel')} className="overflow-hidden rounded-2xl bg-card/80 dark:bg-white/[0.04]">
+                  {navigationItems.map((item) => {
+                    const active = isActive(item.href)
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={closeMenu}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "group flex items-center justify-between px-4 py-3 text-[1.0625rem] transition-colors active:bg-foreground/[0.06]",
+                          active ? "font-semibold text-primary" : "text-foreground"
+                        )}
+                      >
+                        <span>{item.name}</span>
+                        <ChevronRight className="h-4 w-4 text-tertiary-foreground" aria-hidden="true" />
+                      </Link>
+                    )
+                  }).reduce<React.ReactNode[]>((acc, el, index) => {
+                    if (index > 0) acc.push(<div key={`sep-${index}`} className="ml-4 h-px bg-hairline" aria-hidden="true" />)
+                    acc.push(el)
+                    return acc
+                  }, [])}
+                </nav>
 
-    {showAuthButton && isAuthenticated && (
-      <div className="border-t p-6">
-        <Button variant="outline" size="sm" asChild className="w-full">
-          <NextLink
-            href="/dashboard"
-            onClick={closeMenu}
-            className="focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-          >
-            {t('dashboard')}
-          </NextLink>
-        </Button>
-      </div>
-    )}
-  </div>
-</>
+                <div className="mt-4 flex items-center justify-between rounded-2xl bg-card/80 px-4 py-2.5 dark:bg-white/[0.04]">
+                  <span className="type-callout text-muted-foreground">{t('language')}</span>
+                  <LanguageSwitcher />
+                </div>
+
+                {showAuthButton && isAuthenticated && (
+                  <Button variant="tinted" asChild className="mt-4 w-full">
+                    <NextLink href="/dashboard" onClick={closeMenu}>
+                      <LayoutDashboard aria-hidden="true" />
+                      {t('dashboard')}
+                    </NextLink>
+                  </Button>
+                )}
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>,
+      document.body
       )}
     </header>
   )
 }
 
-// Export du type pour utilisation externe
 export type { HeaderProps, NavigationItem }

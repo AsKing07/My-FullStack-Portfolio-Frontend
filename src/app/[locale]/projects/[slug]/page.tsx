@@ -2,33 +2,54 @@ import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { ProjectsService } from '@/services/projects.service';
 import { Project } from '@/types/Project/Project';
-import { Badge } from '@/components/ui/badge_component';
+import { Badge, type BadgeProps } from '@/components/ui/badge_component';
 import { Button } from '@/components/ui/button_component';
-import { Card, CardContent } from '@/components/ui/card_component';
 import { BackButton } from '@/components/ui/back_button';
 import { ErrorRetryCard } from '@/components/ui/error_retry_card';
+import { Reveal } from '@/components/ui/motion';
 import {
-  ExternalLink,
+  ArrowUpRight,
   Github,
   Figma,
   Calendar,
   ArrowLeft,
   Clock,
-  Tag,
-  Image as ImageIcon,
+  FolderSearch,
 } from 'lucide-react';
 import Image from 'next/image';
-import { formatDate, cn, pickLocalized } from '@/lib/utils';
+import { formatDate, pickLocalized } from '@/lib/utils';
 import { ProjectSchema } from '@/components/seo/StructuredData';
 
-const statusColors: Record<string, string> = {
-  DRAFT: "bg-gray-400",
-  PUBLISHED: "bg-green-600",
-  ARCHIVED: "bg-yellow-600",
-  IN_PROGRESS: "bg-blue-600",
-  PLANNED: "bg-purple-600",
-  COMPLETED: "bg-emerald-600",
+/** Statuts : couleurs de statut du système uniquement. */
+const statusVariants: Record<string, BadgeProps['variant']> = {
+  DRAFT: 'secondary',
+  PUBLISHED: 'success',
+  ARCHIVED: 'warning',
+  IN_PROGRESS: 'default',
+  PLANNED: 'outline',
+  COMPLETED: 'success',
 };
+
+/** Contenu HTML riche (détails techniques) : échelle typographique du système, colonne de lecture. */
+const RICH_TEXT = [
+  'type-body text-foreground',
+  '[&>*:first-child]:mt-0',
+  '[&_h1]:type-title2 [&_h1]:mt-12 [&_h2]:type-title2 [&_h2]:mt-12 [&_h3]:type-title3 [&_h3]:mt-10 [&_h4]:type-headline [&_h4]:mt-8',
+  '[&_p]:mt-5 [&_p]:text-foreground/85',
+  '[&_ul]:mt-5 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:mt-5 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:mt-2 [&_li]:pl-1 [&_li]:marker:text-tertiary-foreground',
+  '[&_a]:text-primary [&_a]:underline-offset-4 [&_a:hover]:underline',
+  '[&_strong]:font-semibold',
+  '[&_blockquote]:mt-6 [&_blockquote]:border-l-2 [&_blockquote]:border-hairline [&_blockquote]:pl-5 [&_blockquote]:text-muted-foreground',
+  '[&_code]:rounded-md [&_code]:bg-foreground/[0.06] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.875em]',
+  '[&_pre]:mt-6 [&_pre]:overflow-x-auto [&_pre]:rounded-2xl [&_pre]:bg-muted [&_pre]:p-5 [&_pre]:type-footnote [&_pre_code]:bg-transparent [&_pre_code]:p-0',
+  '[&_img]:mt-8 [&_img]:rounded-2xl [&_hr]:my-10 [&_hr]:border-hairline',
+  '[&_table]:mt-6 [&_table]:w-full [&_table]:type-callout [&_th]:border-b [&_th]:border-hairline [&_th]:py-2 [&_th]:text-left [&_th]:font-semibold [&_td]:border-b [&_td]:border-hairline [&_td]:py-2',
+].join(' ');
+
+/** Libellés i18n qui finissent par « : » : on les affiche sans deux-points dans une liste. */
+function stripColon(label: string): string {
+  return label.replace(/\s*:\s*$/, '');
+}
 
 interface ProjectDetailPageProps {
   params: Promise<{ locale: string; slug: string }>;
@@ -62,27 +83,29 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
 
   if (!project) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-700 dark:text-gray-300 mb-4">
-            {t('notFound')}
-          </h2>
+      <div className="container flex flex-col items-center py-32 text-center">
+        <span className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-foreground/[0.05] text-muted-foreground">
+          <FolderSearch className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <h1 className="type-headline text-foreground">{t('notFound')}</h1>
+        <Button asChild variant="secondary" className="mt-6">
           <Link href="/projects">
-            <Button variant="outline">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              {t('allProjects')}
-            </Button>
+            <ArrowLeft aria-hidden="true" />
+            {t('allProjects')}
           </Link>
-        </div>
+        </Button>
       </div>
     );
   }
 
   const galleryImages = project.gallery ? project.gallery.split(',').map(url => url.trim()) : [];
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://charbelsnn.com';
+  const title = pickLocalized(project.title, project.titleFr, locale);
+  const techs = project.technologies ? project.technologies.split(',').map((tech) => tech.trim()) : [];
+  const statusLabel = t(`status.${project.status}` as Parameters<typeof t>[0]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 py-8 mt-8 z-999">
+    <article className="w-full pb-24 sm:pb-32">
       <ProjectSchema
         name={pickLocalized(project.title, project.titleFr, locale)}
         description={pickLocalized(project.shortDesc, project.shortDescFr, locale) || pickLocalized(project.description, project.descriptionFr, locale)}
@@ -92,235 +115,184 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
         dateCreated={project.createdAt?.toString()}
         dateModified={project.updatedAt?.toString()}
       />
-      <div className="container mx-auto px-4">
-        {/* Header avec navigation */}
-        <div className="flex items-center justify-between mb-8">
 
-        <BackButton label={t('back')} className="z-10" />
+      <div className="container pt-8 sm:pt-10">
+        <BackButton label={t('back')} />
 
-        <div className="flex gap-3">
-            {project.liveUrl && (
-                <Link href={project.liveUrl} target="_blank" rel="noopener noreferrer">
-                    <Button size="sm" variant="default" className="z-10">
-                        <ExternalLink className="w-4 h-4 mr-2" />
-                        {t('viewProject')}
-                    </Button>
-                </Link>
+        {/* En-tête : catégorie, titre, chapeau, métadonnées, actions */}
+        <Reveal as="header" className="mx-auto max-w-3xl pt-10 sm:pt-14">
+          {project.category && <p className="type-eyebrow mb-3">{project.category.name}</p>}
+          <h1 className="type-title1 text-foreground">{title}</h1>
+          {project.shortDesc && (
+            <p className="type-lead mt-4 text-muted-foreground">
+              {pickLocalized(project.shortDesc, project.shortDescFr, locale)}
+            </p>
+          )}
+
+          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 type-footnote text-muted-foreground tabular-nums">
+            <Badge variant={statusVariants[project.status] ?? 'secondary'}>{statusLabel}</Badge>
+            {project.featured && <Badge variant="default">{t('featured')}</Badge>}
+            {(project.startDate || project.endDate) && (
+              <span className="inline-flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5 text-tertiary-foreground" aria-hidden="true" />
+                {project.startDate && formatDate(project.startDate, undefined, locale)}
+                {project.endDate && <> – {formatDate(project.endDate, undefined, locale)}</>}
+              </span>
             )}
-            {project.githubUrl && (
-                <Link href={project.githubUrl} target="_blank" rel="noopener noreferrer">
-                    <Button size="sm" variant="outline" className="z-10">
-                        <Github className="w-4 h-4 mr-2" />
-                        GitHub
-                    </Button>
-                </Link>
-            )}
-            {project.figmaUrl && (
-                <Link href={project.figmaUrl} target="_blank" rel="noopener noreferrer">
-                    <Button size="sm" variant="outline" className="z-10">
-                        <Figma className="w-4 h-4 mr-2" />
-                        Figma
-                    </Button>
-                </Link>
-            )}
-        </div>
-        </div>
-
-        <div className="grid lg:grid-cols-3 gap-8">
-          {/* Contenu principal */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* En-tête du projet */}
-            <Card>
-              <CardContent className="p-6">
-                <div className="flex items-start justify-between mb-4">
-                  <div>
-                    <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-                      {pickLocalized(project.title, project.titleFr, locale)}
-                    </h1>
-                    {project.shortDesc && (
-                      <p className="text-lg text-gray-600 dark:text-gray-300">
-                        {pickLocalized(project.shortDesc, project.shortDescFr, locale)}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge className={cn("text-white", statusColors[project.status])}>
-                      {t(`status.${project.status}` as Parameters<typeof t>[0])}
-                    </Badge>
-                    {project.featured && (
-                      <Badge className="bg-gradient-to-r from-blue-600 to-purple-600 text-white">
-                        {t('featured')}
-                      </Badge>
-                    )}
-                  </div>
-                </div>
-
-                {/* Métadonnées */}
-                <div className="flex flex-wrap gap-4 text-sm text-gray-600 dark:text-gray-300 mb-4">
-                  {(project.startDate || project.endDate) && (
-                    <div className="flex items-center gap-1">
-                      <Calendar className="w-4 h-4" />
-                      {project.startDate && formatDate(project.startDate)}
-                      {project.endDate && (
-                        <>
-                          {" - "}
-                          {formatDate(project.endDate)}
-                        </>
-                      )}
-                    </div>
-                  )}
-
-                  {project.category && (
-                    <div className="flex items-center gap-1">
-                      <Tag className="w-4 h-4" />
-                      {project.category.name}
-                    </div>
-                  )}
-
-                  <div className="flex items-center gap-1">
-                    <Clock className="w-4 h-4" />
-                   {t('updatedOn')} {formatDate(project.updatedAt)}
-                  </div>
-                </div>
-
-                {/* Technologies */}
-                {project.technologies && (
-                  <div className="mb-4">
-                    <h3 className="font-semibold mb-2">{t('technologiesUsed')}</h3>
-                    <div className="flex flex-wrap gap-2">
-                      {project.technologies.split(",").map((tech) => (
-                        <Badge
-                          key={tech.trim()}
-                          variant="secondary"
-                          className="bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200"
-                        >
-                          {tech.trim()}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Image principale */}
-            {project.image && (
-              <Card>
-                <CardContent className="p-0">
-                  <Image
-                    src={project.image}
-                    alt={pickLocalized(project.title, project.titleFr, locale)}
-                    width={800}
-                    height={400}
-                    className="w-full h-64 md:h-96 object-cover rounded-lg"
-                  />
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Description complète */}
-            {project.description && (
-              <Card>
-                <CardContent className="p-6">
-                  <h2 className="text-xl font-semibold mb-4">{t('projectDescription')}</h2>
-                  <div className="prose dark:prose-invert max-w-none">
-                    <p className="whitespace-pre-wrap">{pickLocalized(project.description, project.descriptionFr, locale)}</p>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Contenu détaillé */}
-            {project.content && (
-              <Card>
-                <CardContent className="p-6">
-                  <h2 className="text-xl font-semibold mb-4">{t('technicalDetails')}</h2>
-                  <div className="prose dark:prose-invert max-w-none">
-                    <div dangerouslySetInnerHTML={{ __html: pickLocalized(project.content, project.contentFr, locale) }} />
-                  </div>
-                </CardContent>
-              </Card>
-            )}
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 text-tertiary-foreground" aria-hidden="true" />
+              {stripColon(t('updatedOn'))} {formatDate(project.updatedAt, undefined, locale)}
+            </span>
           </div>
 
-          {/* Sidebar */}
-          <div className="space-y-6">
-            {/* Galerie d'images */}
-            {galleryImages.length > 0 && (
-              <Card>
-                <CardContent className="p-6">
-                  <h3 className="font-semibold mb-4 flex items-center gap-2">
-                    <ImageIcon className="w-4 h-4" />
-                    {t('gallery', { count: galleryImages.length })}
-                  </h3>
-                  <div className="grid grid-cols-1 gap-4">
-                    {galleryImages.map((imageUrl, index) => (
-                      <Image
-                        key={index}
-                        src={imageUrl}
-                        alt={`${pickLocalized(project.title, project.titleFr, locale)} - Image ${index + 1}`}
-                        width={300}
-                        height={200}
-                        className="w-full h-32 object-cover rounded-lg border border-gray-200 dark:border-gray-700"
-                      />
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Informations complémentaires */}
-            <Card>
-              <CardContent className="p-6">
-                <h3 className="font-semibold mb-4">{t('informations')}</h3>
-                <div className="space-y-3 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-gray-600 dark:text-gray-400">{t('statusLabel')}</span>
-                    <Badge className={cn("text-white text-xs", statusColors[project.status])}>
-                      {t(`status.${project.status}` as Parameters<typeof t>[0])}
-                    </Badge>
-                  </div>
-
-
-                  <div className="flex justify-between">
-                    <span className="text-gray-600 dark:text-gray-400">{t('createdOn')}</span>
-                    <span>{formatDate(project.createdAt)}</span>
-                  </div>
-
-                  <div className="flex justify-between">
-                    <span className="text-gray-600 dark:text-gray-400">{t('updatedOn')}</span>
-                    <span>{formatDate(project.updatedAt)}</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Actions rapides */}
-            <Card>
-              <CardContent className="p-6">
-                <h3 className="font-semibold mb-4">{t('actions')}</h3>
-                <div className="space-y-2">
-                  <Link href="/projects" className="block">
-                    <Button variant="outline" className="w-full justify-start">
-                      <ArrowLeft className="w-4 h-4 mr-2" />
-                      {t('allProjects')}
-                    </Button>
+          {(project.liveUrl || project.githubUrl || project.figmaUrl) && (
+            <div className="mt-8 flex flex-wrap gap-3">
+              {project.liveUrl && (
+                <Button asChild>
+                  <Link href={project.liveUrl} target="_blank" rel="noopener noreferrer">
+                    {t('viewProject')}
+                    <ArrowUpRight aria-hidden="true" />
                   </Link>
+                </Button>
+              )}
+              {project.githubUrl && (
+                <Button asChild variant="secondary">
+                  <Link href={project.githubUrl} target="_blank" rel="noopener noreferrer">
+                    <Github aria-hidden="true" />
+                    GitHub
+                  </Link>
+                </Button>
+              )}
+              {project.figmaUrl && (
+                <Button asChild variant="secondary">
+                  <Link href={project.figmaUrl} target="_blank" rel="noopener noreferrer">
+                    <Figma aria-hidden="true" />
+                    Figma
+                  </Link>
+                </Button>
+              )}
+            </div>
+          )}
+        </Reveal>
 
-                  {project.liveUrl && (
-                    <Link href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="block">
-                      <Button variant="default" className="w-full justify-start">
-                        <ExternalLink className="w-4 h-4 mr-2" />
-                        {t('viewOnline')}
-                      </Button>
-                    </Link>
-                  )}
+        {/* Image principale : grand cadre arrondi */}
+        {project.image && (
+          <Reveal delay={0.06} className="mx-auto mt-12 max-w-5xl sm:mt-16">
+            <div className="relative aspect-[16/9] overflow-hidden rounded-[1.75rem] bg-muted shadow-[var(--shadow-raised)] ring-1 ring-hairline">
+              <Image
+                src={project.image}
+                alt={title}
+                fill
+                priority
+                sizes="(min-width: 1120px) 1024px, 100vw"
+                className="object-cover"
+              />
+            </div>
+          </Reveal>
+        )}
+
+        {/* Colonne de lecture */}
+        <div className="mx-auto mt-16 max-w-3xl space-y-14 sm:mt-20">
+          {project.description && (
+            <Reveal as="section">
+              <h2 className="type-title2 text-foreground">{t('projectDescription')}</h2>
+              <p className="type-body mt-5 whitespace-pre-wrap text-foreground/85">
+                {pickLocalized(project.description, project.descriptionFr, locale)}
+              </p>
+            </Reveal>
+          )}
+
+          {techs.length > 0 && (
+            <Reveal as="section">
+              <h2 className="type-headline text-foreground">{t('technologiesUsed')}</h2>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {techs.map((tech) => (
+                  <Badge key={tech} variant="secondary" className="px-3 py-1 text-[0.8125rem]">
+                    {tech}
+                  </Badge>
+                ))}
+              </div>
+            </Reveal>
+          )}
+
+          {project.content && (
+            <Reveal as="section">
+              <h2 className="type-title2 text-foreground">{t('technicalDetails')}</h2>
+              <div
+                className={`mt-6 ${RICH_TEXT}`}
+                dangerouslySetInnerHTML={{ __html: pickLocalized(project.content, project.contentFr, locale) }}
+              />
+            </Reveal>
+          )}
+        </div>
+
+        {/* Galerie d'images */}
+        {galleryImages.length > 0 && (
+          <Reveal as="section" className="mx-auto mt-16 max-w-5xl sm:mt-20">
+            <h2 className="type-title2 mx-auto max-w-3xl text-foreground">
+              {t('gallery', { count: galleryImages.length })}
+            </h2>
+            <div className="mt-6 grid gap-5 sm:grid-cols-2">
+              {galleryImages.map((imageUrl, index) => (
+                <div
+                  key={index}
+                  className="relative aspect-[16/10] overflow-hidden rounded-[1.375rem] bg-muted ring-1 ring-hairline"
+                >
+                  <Image
+                    src={imageUrl}
+                    alt={`${title} - Image ${index + 1}`}
+                    fill
+                    sizes="(min-width: 1120px) 500px, (min-width: 640px) 50vw, 100vw"
+                    className="object-cover"
+                  />
                 </div>
-              </CardContent>
-            </Card>
-          </div>
+              ))}
+            </div>
+          </Reveal>
+        )}
+
+        <div className="mx-auto mt-16 max-w-3xl space-y-10 sm:mt-20">
+          {/* Informations complémentaires : liste groupée */}
+          <Reveal as="section">
+            <h2 className="type-headline mb-3 text-foreground">{t('informations')}</h2>
+            <dl className="surface-card divide-y divide-hairline type-callout">
+              <div className="flex items-center justify-between gap-4 px-5 py-3.5">
+                <dt className="text-muted-foreground">{stripColon(t('statusLabel'))}</dt>
+                <dd>
+                  <Badge variant={statusVariants[project.status] ?? 'secondary'}>{statusLabel}</Badge>
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 px-5 py-3.5">
+                <dt className="text-muted-foreground">{stripColon(t('createdOn'))}</dt>
+                <dd className="text-foreground tabular-nums">{formatDate(project.createdAt, undefined, locale)}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 px-5 py-3.5">
+                <dt className="text-muted-foreground">{stripColon(t('updatedOn'))}</dt>
+                <dd className="text-foreground tabular-nums">{formatDate(project.updatedAt, undefined, locale)}</dd>
+              </div>
+            </dl>
+          </Reveal>
+
+          {/* Actions */}
+          <section className="flex flex-wrap items-center gap-3 border-t border-hairline pt-8">
+            <h2 className="sr-only">{t('actions')}</h2>
+            <Button asChild variant="secondary">
+              <Link href="/projects">
+                <ArrowLeft aria-hidden="true" />
+                {t('allProjects')}
+              </Link>
+            </Button>
+            {project.liveUrl && (
+              <Button asChild>
+                <Link href={project.liveUrl} target="_blank" rel="noopener noreferrer">
+                  {t('viewOnline')}
+                  <ArrowUpRight aria-hidden="true" />
+                </Link>
+              </Button>
+            )}
+          </section>
         </div>
       </div>
-    </div>
+    </article>
   );
 }

@@ -1,20 +1,20 @@
-
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
+/** Étiquettes teintées, sans effet de survol : ce sont des informations, pas des boutons. */
 const badgeVariants = cva(
-  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium leading-5 tracking-[0.005em] whitespace-nowrap",
   {
     variants: {
       variant: {
-        default:
-          "cursor-pointer border-transparent bg-primary text-primary-foreground hover:bg-primary/80",
-        secondary:
-          "cursor-pointer border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        destructive:
-          "cursor-pointer border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
-        outline: "cursor-pointer text-foreground",
+        default: "bg-primary/10 text-primary dark:bg-primary/15",
+        secondary: "bg-secondary text-secondary-foreground",
+        destructive: "bg-destructive/10 text-destructive dark:bg-destructive/15",
+        success: "bg-success/10 text-success dark:bg-success/15",
+        warning: "bg-warning/10 text-warning dark:bg-warning/15",
+        outline: "border border-hairline text-muted-foreground",
+        solid: "bg-primary-fill text-primary-foreground",
       },
     },
     defaultVariants: {

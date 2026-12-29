@@ -12,7 +12,7 @@ interface ResumeDownloadButtonProps {
   label: string;
   toastMessages?: { downloading: string; success: string };
   size?: "default" | "sm" | "lg" | "icon";
-  variant?: "default" | "outline" | "ghost" | "link" | "destructive" | "secondary";
+  variant?: "default" | "outline" | "ghost" | "link" | "destructive" | "secondary" | "tinted" | "inverse";
   className?: string;
 }
 
@@ -54,21 +54,21 @@ export function ResumeDownloadButton({
   };
 
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div className="flex flex-col items-center gap-2">
       <Button
         variant={variant}
         size={size}
         className={className}
         onClick={() => handleDownload(primaryUrl, locale === "fr" ? "FR" : "EN")}
       >
-        <Download className="mr-2 h-5 w-5" />
+        <Download aria-hidden="true" />
         {label}
       </Button>
       {hasOther && otherUrl && (
         <button
           type="button"
           onClick={() => handleDownload(otherUrl, locale === "fr" ? "EN" : "FR")}
-          className="text-sm underline text-muted-foreground hover:text-foreground transition-colors"
+          className="type-footnote text-primary underline-offset-2 hover:underline active:opacity-60 cursor-pointer"
         >
           {locale === "fr" ? t("downloadInEnglish") : t("downloadInFrench")}
         </button>

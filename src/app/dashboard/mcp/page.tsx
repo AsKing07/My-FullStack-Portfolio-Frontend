@@ -1,11 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Plug, KeyRound, Copy, Check, ShieldCheck, AppWindow, AlertTriangle } from 'lucide-react';
+import { AlertTriangle, AppWindow, Check, ChevronDown, Copy, KeyRound } from 'lucide-react';
 import { toast } from 'sonner';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card_component';
 import { Button } from '@/components/ui/button_component';
 import { Badge } from '@/components/ui/badge_component';
+import { Input } from '@/components/ui/form/input_component';
+import { cn } from '@/lib/utils';
 import {
   McpService,
   McpApiToken,
@@ -29,6 +30,10 @@ const EXPIRY_OPTIONS: { label: string; value: number | null }[] = [
   { label: 'Sans expiration', value: null },
 ];
 
+/** Même aspect que le champ `Input`, pour les listes déroulantes natives. */
+const selectClassName =
+  'h-10 w-full appearance-none rounded-[0.625rem] border border-input bg-card pl-3.5 pr-9 text-[0.9375rem] tracking-[-0.006em] text-foreground shadow-[inset_0_1px_1px_rgb(0_0_0/0.03)] transition-[border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/20 cursor-pointer dark:bg-white/[0.04]';
+
 function CopyButton({ value, label = 'Copier' }: { value: string; label?: string }) {
   const [copied, setCopied] = useState(false);
   const handleCopy = async () => {
@@ -41,17 +46,51 @@ function CopyButton({ value, label = 'Copier' }: { value: string; label?: string
     }
   };
   return (
-    <Button type="button" variant="outline" size="sm" onClick={handleCopy} className="shrink-0">
-      {copied ? <Check className="w-4 h-4 mr-1" /> : <Copy className="w-4 h-4 mr-1" />}
-      {copied ? 'Copié' : label}
-    </Button>
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        onClick={handleCopy}
+        aria-label={label}
+        title={copied ? 'Copié' : label}
+        className={cn('shrink-0', copied ? 'text-success hover:text-success' : 'text-muted-foreground hover:text-foreground')}
+      >
+        {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+      </Button>
+      <span className="sr-only" aria-live="polite">{copied ? 'Copié dans le presse-papiers' : ''}</span>
+    </>
+  );
+}
+
+/** Valeur technique (adresse, commande, jeton) : champ monospacé en lecture seule, avec copie. */
+function CodeField({ value, copyLabel, className }: { value: string; copyLabel: string; className?: string }) {
+  return (
+    <div
+      className={cn(
+        'flex items-start gap-1 rounded-[0.625rem] border border-hairline bg-foreground/[0.04] py-0.5 pl-3.5 pr-0.5 dark:bg-white/[0.05]',
+        className
+      )}
+    >
+      <code className="min-w-0 flex-1 break-all py-2 font-mono text-[0.8125rem] leading-[1.45]">{value}</code>
+      <CopyButton value={value} label={copyLabel} />
+    </div>
   );
 }
 
 function StatusBadge({ revokedAt, expiresAt }: { revokedAt: string | null; expiresAt?: string | null }) {
   if (revokedAt) return <Badge variant="destructive">Révoqué</Badge>;
   if (expiresAt && new Date(expiresAt) <= new Date()) return <Badge variant="secondary">Expiré</Badge>;
-  return <Badge className="bg-green-600 hover:bg-green-600/80">Actif</Badge>;
+  return <Badge variant="success">Actif</Badge>;
+}
+
+function SectionHeader({ id, title, description }: { id: string; title: string; description?: string }) {
+  return (
+    <div className="px-1">
+      <h2 id={id} className="type-headline">{title}</h2>
+      {description && <p className="mt-0.5 type-footnote text-muted-foreground">{description}</p>}
+    </div>
+  );
 }
 
 export default function McpAccessPage() {
@@ -127,243 +166,265 @@ export default function McpAccessPage() {
     }
   };
 
-  const RevokeControl = ({ kind, id }: { kind: 'token' | 'grant'; id: string }) =>
+  const RevokeControl = ({ kind, id, name }: { kind: 'token' | 'grant'; id: string; name: string }) =>
     confirmingId === id ? (
-      <div className="flex items-center gap-2">
-        <span className="text-sm text-muted-foreground">Confirmer ?</span>
+      <div className="flex items-center gap-1.5">
+        <span className="type-footnote text-muted-foreground">Confirmer ?</span>
         <Button size="sm" variant="destructive" disabled={revokingId === id} onClick={() => handleRevoke(kind, id)}>
-          {revokingId === id ? 'Révocation...' : 'Révoquer'}
+          {revokingId === id ? 'Révocation…' : 'Révoquer'}
         </Button>
         <Button size="sm" variant="ghost" onClick={() => setConfirmingId(null)}>
           Annuler
         </Button>
       </div>
     ) : (
-      <Button size="sm" variant="outline" onClick={() => setConfirmingId(id)}>
+      <Button size="sm" variant="secondary" onClick={() => setConfirmingId(id)} aria-label={`Révoquer ${name}`}>
         Révoquer
       </Button>
     );
 
   if (loading) {
-    return <div className="p-8 text-muted-foreground">Chargement...</div>;
+    return (
+      <div className="space-y-8" aria-busy="true">
+        <div className="space-y-2">
+          <div className="skeleton h-9 w-48" />
+          <div className="skeleton h-4 w-full max-w-xl" />
+        </div>
+        <div className="skeleton h-56 w-full rounded-2xl" />
+        <div className="skeleton h-72 w-full rounded-2xl" />
+        <span className="sr-only">Chargement…</span>
+      </div>
+    );
   }
 
   const claudeCodeCommand = `claude mcp add --transport http portfolio ${mcpUrl} --header "Authorization: Bearer ${createdToken?.token ?? '<VOTRE_JETON>'}"`;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <Plug className="w-6 h-6" />
-          Accès MCP
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Permet à un assistant IA (Claude Code, Claude.ai, Claude Desktop...) de lire et de modifier le contenu de
+    <div className="space-y-10">
+      <div className="flex flex-col gap-1">
+        <h1 className="type-title1">Accès MCP</h1>
+        <p className="max-w-2xl type-callout text-muted-foreground">
+          Permet à un assistant IA (Claude Code, Claude.ai, Claude Desktop…) de lire et de modifier le contenu de
           votre portfolio. Aucun outil de suppression ni d&apos;envoi d&apos;email n&apos;est exposé.
         </p>
       </div>
 
       {/* Connexion */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5" />
-            Se connecter
-          </CardTitle>
-          <CardDescription>Adresse du serveur MCP</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <div className="flex items-center gap-2">
-            <code className="flex-1 rounded-md bg-muted px-3 py-2 text-sm break-all">{mcpUrl}</code>
-            <CopyButton value={mcpUrl} />
+      <section aria-labelledby="mcp-connect-title" className="space-y-3">
+        <SectionHeader id="mcp-connect-title" title="Se connecter" description="Adresse du serveur MCP et marche à suivre selon l'outil." />
+        <div className="surface-card divide-y divide-hairline">
+          <div className="space-y-2 px-5 py-4">
+            <p className="type-footnote font-medium">Adresse du serveur</p>
+            <CodeField value={mcpUrl} copyLabel="Copier l'adresse du serveur" />
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-md border p-4 space-y-2">
-              <p className="font-medium">Claude.ai / Claude Desktop (OAuth)</p>
-              <ol className="list-decimal pl-5 text-sm text-muted-foreground space-y-1">
-                <li>Paramètres → Connecteurs → Ajouter un connecteur personnalisé.</li>
-                <li>Collez l&apos;adresse ci-dessus.</li>
-                <li>
-                  Une page de ce dashboard s&apos;ouvre : vérifiez l&apos;application, puis autorisez (en lecture seule
-                  ou en lecture + écriture).
+          <div className="px-5 py-4">
+            <p className="type-headline">Claude.ai / Claude Desktop</p>
+            <p className="type-footnote text-tertiary-foreground">Connexion OAuth</p>
+            <ol className="mt-3 space-y-1.5 type-callout text-muted-foreground">
+              {[
+                'Paramètres → Connecteurs → Ajouter un connecteur personnalisé.',
+                "Collez l'adresse ci-dessus.",
+                "Une page de ce tableau de bord s'ouvre : vérifiez l'application, puis autorisez (en lecture seule ou en lecture + écriture).",
+              ].map((step, index) => (
+                <li key={index} className="flex gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-foreground/[0.06] text-[0.6875rem] font-semibold text-foreground tabular-nums"
+                  >
+                    {index + 1}
+                  </span>
+                  <span>{step}</span>
                 </li>
-              </ol>
-            </div>
-            <div className="rounded-md border p-4 space-y-2">
-              <p className="font-medium">Claude Code (jeton d&apos;API)</p>
-              <p className="text-sm text-muted-foreground">Créez un jeton ci-dessous, puis exécutez :</p>
-              <div className="flex items-start gap-2">
-                <code className="flex-1 rounded-md bg-muted px-3 py-2 text-xs break-all">{claudeCodeCommand}</code>
-                <CopyButton value={claudeCodeCommand} />
-              </div>
-            </div>
+              ))}
+            </ol>
           </div>
-        </CardContent>
-      </Card>
+
+          <div className="space-y-3 px-5 py-4">
+            <div>
+              <p className="type-headline">Claude Code</p>
+              <p className="type-footnote text-tertiary-foreground">Jeton d&apos;API : créez-en un ci-dessous, puis exécutez</p>
+            </div>
+            <CodeField value={claudeCodeCommand} copyLabel="Copier la commande Claude Code" />
+          </div>
+        </div>
+      </section>
 
       {/* Jetons d'API */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <KeyRound className="w-5 h-5" />
-            Jetons d&apos;API
-          </CardTitle>
-          <CardDescription>
-            Un jeton par appareil ou outil : vous pourrez ainsi en révoquer un sans couper les autres.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          {createdToken && (
-            <div className="rounded-md border border-amber-500/50 bg-amber-500/10 p-4 space-y-3">
-              <p className="flex items-center gap-2 font-medium text-amber-700 dark:text-amber-400">
-                <AlertTriangle className="w-4 h-4" />
-                Copiez ce jeton maintenant : il ne sera plus jamais affiché.
-              </p>
-              <div className="flex items-center gap-2">
-                <code className="flex-1 rounded-md bg-background px-3 py-2 text-sm break-all">{createdToken.token}</code>
-                <CopyButton value={createdToken.token} />
-              </div>
-              <Button variant="ghost" size="sm" onClick={() => setCreatedToken(null)}>
+      <section aria-labelledby="mcp-tokens-title" className="space-y-3">
+        <SectionHeader
+          id="mcp-tokens-title"
+          title="Jetons d'API"
+          description="Un jeton par appareil ou outil : vous pourrez ainsi en révoquer un sans couper les autres."
+        />
+
+        {createdToken && (
+          <div role="status" className="space-y-3 rounded-2xl border border-warning/30 bg-warning/10 p-5 dark:bg-warning/15">
+            <p className="flex items-center gap-2 type-callout font-medium text-warning">
+              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              Copiez ce jeton maintenant : il ne sera plus jamais affiché.
+            </p>
+            <CodeField value={createdToken.token} copyLabel="Copier le jeton" className="bg-card dark:bg-card" />
+            <div className="flex justify-end">
+              <Button variant="secondary" size="sm" onClick={() => setCreatedToken(null)}>
                 J&apos;ai copié le jeton
               </Button>
             </div>
-          )}
+          </div>
+        )}
 
-          <form onSubmit={handleCreate} className="grid gap-3 md:grid-cols-[1fr_auto_auto_auto] md:items-end">
-            <div className="space-y-1">
-              <label htmlFor="mcp-token-name" className="text-sm font-medium">Nom</label>
-              <input
-                id="mcp-token-name"
-                value={name}
-                onChange={e => setName(e.target.value)}
-                maxLength={100}
-                placeholder="Claude Code - PC perso"
-                className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
-              />
+        <div className="surface-card divide-y divide-hairline">
+          <form onSubmit={handleCreate} className="space-y-4 px-5 py-5">
+            <p className="type-headline">Nouveau jeton</p>
+            <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_12rem_11rem]">
+              <div>
+                <label htmlFor="mcp-token-name" className="mb-1.5 block type-footnote font-medium">Nom</label>
+                <Input
+                  id="mcp-token-name"
+                  value={name}
+                  onChange={e => setName(e.target.value)}
+                  maxLength={100}
+                  placeholder="Claude Code - PC perso"
+                  autoComplete="off"
+                />
+              </div>
+              <div>
+                <label htmlFor="mcp-token-access" className="mb-1.5 block type-footnote font-medium">Droits</label>
+                <div className="relative">
+                  <select
+                    id="mcp-token-access"
+                    value={access}
+                    onChange={e => setAccess(e.target.value as McpAccess)}
+                    className={selectClassName}
+                  >
+                    <option value="READ_WRITE">Lecture + écriture</option>
+                    <option value="READ">Lecture seule</option>
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-tertiary-foreground" aria-hidden="true" />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="mcp-token-expiry" className="mb-1.5 block type-footnote font-medium">Expiration</label>
+                <div className="relative">
+                  <select
+                    id="mcp-token-expiry"
+                    value={expiresInDays === null ? 'never' : String(expiresInDays)}
+                    onChange={e => setExpiresInDays(e.target.value === 'never' ? null : Number(e.target.value))}
+                    className={selectClassName}
+                  >
+                    {EXPIRY_OPTIONS.map(option => (
+                      <option key={option.label} value={option.value === null ? 'never' : String(option.value)}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-tertiary-foreground" aria-hidden="true" />
+                </div>
+              </div>
             </div>
-            <div className="space-y-1">
-              <label htmlFor="mcp-token-access" className="text-sm font-medium">Droits</label>
-              <select
-                id="mcp-token-access"
-                value={access}
-                onChange={e => setAccess(e.target.value as McpAccess)}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
-              >
-                <option value="READ_WRITE">Lecture + écriture</option>
-                <option value="READ">Lecture seule</option>
-              </select>
+            <div className="flex justify-end">
+              <Button type="submit" disabled={creating}>
+                {creating ? 'Création…' : 'Créer un jeton'}
+              </Button>
             </div>
-            <div className="space-y-1">
-              <label htmlFor="mcp-token-expiry" className="text-sm font-medium">Expiration</label>
-              <select
-                id="mcp-token-expiry"
-                value={expiresInDays === null ? 'never' : String(expiresInDays)}
-                onChange={e => setExpiresInDays(e.target.value === 'never' ? null : Number(e.target.value))}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
-              >
-                {EXPIRY_OPTIONS.map(option => (
-                  <option key={option.label} value={option.value === null ? 'never' : String(option.value)}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <Button type="submit" disabled={creating}>
-              {creating ? 'Création...' : 'Créer un jeton'}
-            </Button>
           </form>
 
           {tokens.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aucun jeton pour le moment.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left text-muted-foreground">
-                    <th className="py-2 pr-4 font-medium">Nom</th>
-                    <th className="py-2 pr-4 font-medium">Droits</th>
-                    <th className="py-2 pr-4 font-medium">Créé le</th>
-                    <th className="py-2 pr-4 font-medium">Dernière utilisation</th>
-                    <th className="py-2 pr-4 font-medium">Expire le</th>
-                    <th className="py-2 pr-4 font-medium">Statut</th>
-                    <th className="py-2" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {tokens.map(token => (
-                    <tr key={token.id} className="border-b last:border-0">
-                      <td className="py-2 pr-4">
-                        <div className="font-medium">{token.name}</div>
-                        <code className="text-xs text-muted-foreground">{token.tokenPrefix}…</code>
-                      </td>
-                      <td className="py-2 pr-4">{accessLabel(token.access)}</td>
-                      <td className="py-2 pr-4">{formatDateTime(token.createdAt)}</td>
-                      <td className="py-2 pr-4">{formatDateTime(token.lastUsedAt)}</td>
-                      <td className="py-2 pr-4">{token.expiresAt ? formatDateTime(token.expiresAt) : 'Jamais'}</td>
-                      <td className="py-2 pr-4">
-                        <StatusBadge revokedAt={token.revokedAt} expiresAt={token.expiresAt} />
-                      </td>
-                      <td className="py-2 text-right">
-                        {!token.revokedAt && <RevokeControl kind="token" id={token.id} />}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="flex items-center gap-3 px-5 py-4">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-foreground/[0.05] text-muted-foreground">
+                <KeyRound className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <p className="type-callout text-muted-foreground">Aucun jeton pour le moment.</p>
             </div>
+          ) : (
+            <ul aria-label="Jetons existants" className="divide-y divide-hairline">
+              {tokens.map(token => (
+                <li
+                  key={token.id}
+                  className={cn(
+                    'flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between',
+                    token.revokedAt && 'bg-foreground/[0.02]'
+                  )}
+                >
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary dark:bg-primary/15">
+                      <KeyRound className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate type-headline">{token.name}</p>
+                        <StatusBadge revokedAt={token.revokedAt} expiresAt={token.expiresAt} />
+                      </div>
+                      <p className="type-footnote text-muted-foreground">
+                        <code className="font-mono">{token.tokenPrefix}…</code> · {accessLabel(token.access)}
+                      </p>
+                      <p className="type-footnote text-tertiary-foreground tabular-nums">
+                        Créé le {formatDateTime(token.createdAt)} · Dernière utilisation : {formatDateTime(token.lastUsedAt)} ·
+                        Expire : {token.expiresAt ? formatDateTime(token.expiresAt) : 'Jamais'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 justify-end">
+                    {!token.revokedAt && <RevokeControl kind="token" id={token.id} name={token.name} />}
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       {/* Applications connectées en OAuth */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <AppWindow className="w-5 h-5" />
-            Applications connectées (OAuth)
-          </CardTitle>
-          <CardDescription>
-            Applications que vous avez autorisées depuis la page de consentement. Révoquer coupe immédiatement leur accès.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      <section aria-labelledby="mcp-grants-title" className="space-y-3">
+        <SectionHeader
+          id="mcp-grants-title"
+          title="Applications connectées"
+          description="Applications autorisées en OAuth depuis la page de consentement. Révoquer coupe immédiatement leur accès."
+        />
+        <div className="surface-card">
           {grants.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aucune application connectée.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left text-muted-foreground">
-                    <th className="py-2 pr-4 font-medium">Application</th>
-                    <th className="py-2 pr-4 font-medium">Droits</th>
-                    <th className="py-2 pr-4 font-medium">Autorisée le</th>
-                    <th className="py-2 pr-4 font-medium">Dernière utilisation</th>
-                    <th className="py-2 pr-4 font-medium">Statut</th>
-                    <th className="py-2" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {grants.map(grant => (
-                    <tr key={grant.id} className="border-b last:border-0">
-                      <td className="py-2 pr-4 font-medium">{grant.clientName || grant.clientId}</td>
-                      <td className="py-2 pr-4">{accessLabel(grant.access)}</td>
-                      <td className="py-2 pr-4">{formatDateTime(grant.createdAt)}</td>
-                      <td className="py-2 pr-4">{formatDateTime(grant.lastUsedAt)}</td>
-                      <td className="py-2 pr-4">
-                        <StatusBadge revokedAt={grant.revokedAt} />
-                      </td>
-                      <td className="py-2 text-right">
-                        {!grant.revokedAt && <RevokeControl kind="grant" id={grant.id} />}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="flex items-center gap-3 px-5 py-4">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-foreground/[0.05] text-muted-foreground">
+                <AppWindow className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <p className="type-callout text-muted-foreground">Aucune application connectée.</p>
             </div>
+          ) : (
+            <ul aria-label="Applications autorisées" className="divide-y divide-hairline">
+              {grants.map(grant => (
+                <li
+                  key={grant.id}
+                  className={cn(
+                    'flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between',
+                    grant.revokedAt && 'bg-foreground/[0.02]'
+                  )}
+                >
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.625rem] bg-secondary text-secondary-foreground">
+                      <AppWindow className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate type-headline">{grant.clientName || grant.clientId}</p>
+                        <StatusBadge revokedAt={grant.revokedAt} />
+                      </div>
+                      <p className="type-footnote text-muted-foreground">{accessLabel(grant.access)}</p>
+                      <p className="type-footnote text-tertiary-foreground tabular-nums">
+                        Autorisée le {formatDateTime(grant.createdAt)} · Dernière utilisation : {formatDateTime(grant.lastUsedAt)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 justify-end">
+                    {!grant.revokedAt && (
+                      <RevokeControl kind="grant" id={grant.id} name={grant.clientName || grant.clientId} />
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </div>
   );
 }

@@ -6,18 +6,15 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useEducations } from '@/hooks/useEducations';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card_component';
 import { Input } from '@/components/ui/form/input_component';
-import { TextArea } from '@radix-ui/themes';
+import { Textarea } from '@/components/ui/form/textarea_component';
 import { Button } from '@/components/ui/button_component';
-import { Checkbox } from '@radix-ui/themes';
-import { ArrowLeft, Save } from 'lucide-react';
+import { Switch } from '@radix-ui/themes';
 import { toast } from 'sonner';
 import DatePicker from 'react-datepicker';
-import { TextField } from "@radix-ui/themes";
 import "react-datepicker/dist/react-datepicker.css";
-import { LoadingSpinner } from '@/components/ui/loading_spinner';
 
+import { FormSection, Field } from '@/components/ui/form_section';
 const formSchema = z.object({
   degree: z.string().min(2, 'Diplôme requis'),
   degreeFr: z.string().optional(),
@@ -33,6 +30,8 @@ const formSchema = z.object({
 });
 
 type FormValues = z.infer<typeof formSchema>;
+
+
 
 export default function EditEducationPage() {
   const router = useRouter();
@@ -103,166 +102,183 @@ export default function EditEducationPage() {
 
   if (loading) {
     return (
-      <div className="flex-1 flex flex-col justify-center items-center min-h-full w-full">
-        <LoadingSpinner />
+      <div className="mx-auto w-full max-w-3xl" role="status" aria-label="Chargement de la formation">
+        <div className="mb-8 space-y-3">
+          <div className="skeleton h-10 w-80 max-w-full" />
+          <div className="skeleton h-5 w-96 max-w-full" />
+        </div>
+        <div className="space-y-5">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="surface-card space-y-4 p-5 sm:p-6">
+              <div className="skeleton h-5 w-32" />
+              <div className="skeleton h-10 w-full" />
+              <div className="skeleton h-10 w-full" />
+            </div>
+          ))}
+        </div>
+        <span className="sr-only">Chargement…</span>
       </div>
     );
   }
 
+  const errors = form.formState.errors;
+
   return (
-    <div className="space-y-6 max-w-2xl mx-auto py-8">
-      <div className="flex items-center gap-2 mb-4">
-        <Button variant="ghost" onClick={() => router.push('/dashboard/education')}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Retour
-        </Button>
-        <h2 className="text-2xl font-bold tracking-tight">Modifier la formation</h2>
+    <div className="mx-auto w-full max-w-3xl">
+      <div className="mb-8">
+        <h1 className="type-title1">Modifier la formation</h1>
+        <p className="type-callout mt-2 text-muted-foreground">Mettez à jour les informations de cette formation.</p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Informations de la formation</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <div>
-              <label className="font-semibold">Diplôme (EN) *</label>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+        <FormSection title="Informations de la formation" description="Diplôme, établissement et résultat obtenu.">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <Field id="degree" label="Diplôme (EN)" required error={errors.degree?.message}>
               <Input
+                id="degree"
                 {...form.register('degree')}
                 placeholder="Master en Informatique, Licence..."
+                aria-invalid={!!errors.degree}
+                aria-describedby={errors.degree ? 'degree-error' : undefined}
               />
-              {form.formState.errors.degree && (
-                <p className="text-red-500 text-sm mt-1">{form.formState.errors.degree.message}</p>
-              )}
-            </div>
+            </Field>
 
-            <div>
-              <label className="font-semibold">Diplôme (FR)</label>
+            <Field id="degreeFr" label="Diplôme (FR)">
               <Input
+                id="degreeFr"
                 {...form.register('degreeFr')}
                 placeholder="Master en Informatique, Licence... (français)"
               />
-            </div>
+            </Field>
+          </div>
 
-            <div>
-              <label className="font-semibold">École/Université *</label>
-              <Input
-                {...form.register('school')}
-                placeholder="Nom de l'établissement"
-              />
-              {form.formState.errors.school && (
-                <p className="text-red-500 text-sm mt-1">{form.formState.errors.school.message}</p>
-              )}
-            </div>
+          <Field id="school" label="École/Université" required error={errors.school?.message}>
+            <Input
+              id="school"
+              {...form.register('school')}
+              placeholder="Nom de l'établissement"
+              aria-invalid={!!errors.school}
+              aria-describedby={errors.school ? 'school-error' : undefined}
+            />
+          </Field>
 
-            <div>
-              <label className="font-semibold">Domaine d'études</label>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <Field id="field" label="Domaine d'études">
               <Input
+                id="field"
                 {...form.register('field')}
                 placeholder="Informatique, Marketing, Sciences..."
               />
-            </div>
+            </Field>
 
-            <div>
-              <label className="font-semibold">Lieu</label>
+            <Field id="location" label="Lieu">
               <Input
+                id="location"
                 {...form.register('location')}
                 placeholder="Paris, Lyon, Marseille..."
               />
-            </div>
+            </Field>
+          </div>
 
+          <Field id="grade" label="Note/Mention">
+            <Input
+              id="grade"
+              {...form.register('grade')}
+              placeholder="Mention Très Bien, 15/20..."
+            />
+          </Field>
+        </FormSection>
+
+        <FormSection title="Période" description="La date de fin est désactivée pour une formation en cours.">
+          <div className="flex items-center justify-between gap-4">
             <div>
-              <label className="font-semibold">Description (EN)</label>
-              <TextArea
-                {...form.register('description')}
-                rows={4}
-                placeholder="Description de la formation, spécialisations..."
+              <label htmlFor="current" className="type-callout font-medium">Formation en cours</label>
+              <p className="type-footnote text-muted-foreground">Je suis toujours inscrit dans ce cursus.</p>
+            </div>
+            <Switch
+              id="current"
+              checked={form.watch('current')}
+              onCheckedChange={(val: boolean) => {
+                const isChecked = !!val;
+                form.setValue('current', isChecked);
+                if (isChecked) {
+                  form.setValue('endDate', undefined);
+                }
+              }}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <Field id="startDate" label="Date de début" required error={errors.startDate?.message}>
+              <DatePicker
+                id="startDate"
+                selected={form.watch('startDate')}
+                onChange={(date: Date | null) => form.setValue('startDate', date as Date)}
+                showPopperArrow={true}
+                popperPlacement="bottom-start"
+                customInput={<Input aria-invalid={!!errors.startDate} />}
+                wrapperClassName="w-full"
+                placeholderText="Sélectionner une date"
+                dateFormat="dd/MM/yyyy"
               />
-            </div>
+            </Field>
 
-            <div>
-              <label className="font-semibold">Description (FR)</label>
-              <TextArea
-                {...form.register('descriptionFr')}
-                rows={4}
-                placeholder="Description de la formation en français..."
+            <Field id="endDate" label="Date de fin">
+              <DatePicker
+                id="endDate"
+                selected={form.watch('endDate')}
+                onChange={(date: Date | null) => form.setValue('endDate', date || undefined)}
+                showPopperArrow={true}
+                popperPlacement="bottom-start"
+                customInput={<Input />}
+                wrapperClassName="w-full"
+                placeholderText="Sélectionner une date"
+                dateFormat="dd/MM/yyyy"
+                disabled={form.watch('current')}
               />
-            </div>
+            </Field>
+          </div>
+        </FormSection>
 
-            <div>
-              <label className="font-semibold">Note/Mention</label>
-              <Input
-                {...form.register('grade')}
-                placeholder="Mention Très Bien, 15/20..."
-              />
-            </div>
+        <FormSection title="Description" description="Spécialisations, projets et cours marquants.">
+          <Field id="description" label="Description (EN)">
+            <Textarea
+              id="description"
+              {...form.register('description')}
+              rows={4}
+              placeholder="Description de la formation, spécialisations..."
+            />
+          </Field>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className='flex flex-col gap-2'>
-                <label className="font-semibold">Date de début *</label>
-                <DatePicker
-                  selected={form.watch('startDate')}
-                  onChange={(date: Date | null) => form.setValue('startDate', date as Date)}
-                  showPopperArrow={true}
-                  popperPlacement="bottom-start"
-                  customInput={<TextField.Root />}
-                  placeholderText="Sélectionner une date"
-                  dateFormat="dd/MM/yyyy"
-                />
-                {form.formState.errors.startDate && (
-                  <p className="text-red-500 text-sm">{form.formState.errors.startDate.message}</p>
-                )}
-              </div>
+          <Field id="descriptionFr" label="Description (FR)">
+            <Textarea
+              id="descriptionFr"
+              {...form.register('descriptionFr')}
+              rows={4}
+              placeholder="Description de la formation en français..."
+            />
+          </Field>
+        </FormSection>
 
-              <div className='flex flex-col gap-2'>
-                <label className="font-semibold">Date de fin</label>
-                <DatePicker
-                  selected={form.watch('endDate')}
-                  onChange={(date: Date | null) => form.setValue('endDate', date || undefined)}
-                  showPopperArrow={true}
-                  popperPlacement="bottom-start"
-                  customInput={<TextField.Root />}
-                  placeholderText="Sélectionner une date"
-                  dateFormat="dd/MM/yyyy"
-                  disabled={form.watch('current')}
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Checkbox
-                checked={form.watch('current')}
-                onCheckedChange={(val: boolean | "indeterminate") => {
-                  const isChecked = !!val;
-                  form.setValue('current', isChecked);
-                  if (isChecked) {
-                    form.setValue('endDate', undefined);
-                  }
-                }}
-              />
-              <span>Formation en cours</span>
-            </div>
-
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => router.push('/dashboard/education')}
-              >
-                Annuler
-              </Button>
-              <Button
-                type="submit"
-                disabled={loading}
-                className="flex items-center gap-2"
-              >
-                <Save className="w-4 h-4" />
-                {loading ? 'Enregistrement...' : 'Enregistrer'}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+        <div className="sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-2xl border border-hairline p-3 pl-5 material-chrome shadow-[var(--shadow-card)]">
+          <p className="type-footnote hidden text-muted-foreground sm:block">* Champs obligatoires</p>
+          <div className="ml-auto flex gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => router.push('/dashboard/education')}
+            >
+              Annuler
+            </Button>
+            <Button
+              type="submit"
+              disabled={loading}
+            >
+              {loading ? 'Enregistrement...' : 'Enregistrer'}
+            </Button>
+          </div>
+        </div>
+      </form>
     </div>
   );
 }

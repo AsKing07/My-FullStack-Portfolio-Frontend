@@ -269,6 +269,10 @@
     }
   },
   "Nav": {
+    "skipToContent": "Skip to content",
+    "language": "Language",
+    "switchToLight": "Switch to light mode",
+    "switchToDark": "Switch to dark mode",
     "home": "Home",
     "about": "About",
     "experience": "Experience",
@@ -290,6 +294,10 @@
     "languageSwitcherAriaLabel": "Switch language"
   },
   "Footer": {
+    "explore": "Explore",
+    "connect": "Connect",
+    "rights": "All rights reserved.",
+    "builtWith": "Designed and built by",
     "madeWithPrefix": "Portfolio. Made with",
     "madeWithSuffix": "by",
     "github": "GitHub",

@@ -7,7 +7,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { LoadingSpinner } from "@/components/ui/loading_spinner";
 import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
-import { Toaster } from "sonner";
 import { cn } from "@/lib/utils";
 import { User } from "@/types/User/User";
 import { Suspense } from "react";
@@ -34,9 +33,6 @@ const DashboardLayoutContent = ({ children }: DashboardLayoutProps) => {
   useEffect(() => {
     if (!hydrated || authLoading) return;
     
-    console.log('DashboardLayout - pathname:', pathname);
-    console.log('DashboardLayout - isAuthenticated:', isAuthenticated);
-    
     // Pages accessibles sans authentification
     const publicPages = ["/dashboard/login", "/dashboard/forgot-password", "/dashboard/reset-password"];
     const isPublicPage = publicPages.includes(pathname);
@@ -55,10 +51,10 @@ const DashboardLayoutContent = ({ children }: DashboardLayoutProps) => {
 
   if (!hydrated || authLoading) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
-        <div className="flex flex-col items-center space-y-4">
-          <div className="h-12 w-12 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
-          <p className="text-sm text-slate-600 dark:text-slate-400">Chargement en cours...</p>
+      <div className="flex h-screen w-screen items-center justify-center bg-muted">
+        <div className="flex flex-col items-center gap-3" role="status">
+          <div className="h-7 w-7 animate-spin rounded-full border-[2.5px] border-foreground/15 border-t-foreground/60" aria-hidden="true"></div>
+          <p className="type-footnote text-muted-foreground">Chargement…</p>
         </div>
       </div>
     );
@@ -85,14 +81,14 @@ const DashboardLayoutContent = ({ children }: DashboardLayoutProps) => {
   const authUser: User = user!;
 
   return (
-    <div className="min-h-screen w-full bg-white dark:bg-slate-950 flex">
+    <div className="flex min-h-screen w-full bg-muted">
       <DashboardSidebar user={authUser} />
       <div className={cn(
-        "flex-1 min-w-0 flex flex-col min-h-screen transition-all duration-300 ease-in-out",
-        !isMobile && (isCollapsed ? "lg:ml-20" : "lg:ml-72")
+        "flex min-h-screen min-w-0 flex-1 flex-col transition-[margin] duration-300 ease-[var(--ease-out-quint)]",
+        !isMobile && (isCollapsed ? "lg:ml-18" : "lg:ml-68")
       )}>
         <DashboardHeader user={authUser} />
-        <main className="flex-1 w-full p-4 md:p-6 bg-slate-50 dark:bg-slate-900 min-h-[calc(100vh-4rem)]">
+        <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pb-12 pt-4 md:px-8 md:pt-6">
           <Suspense fallback={
             <div className="flex items-center justify-center h-full">
               <LoadingSpinner />
@@ -104,13 +100,6 @@ const DashboardLayoutContent = ({ children }: DashboardLayoutProps) => {
           </Suspense>
         </main>
       </div>
-      <Toaster 
-        position="top-right" 
-        richColors 
-        closeButton
-        expand={false}
-        duration={4000}
-      />
     </div>
   );
 };

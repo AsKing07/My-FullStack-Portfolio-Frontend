@@ -18,18 +18,27 @@ export function pickLocalized(
   return (locale === 'fr' && frValue) ? frValue : (defaultValue ?? '');
 }
 
-export function formatDate(date: string | Date, options?: Intl.DateTimeFormatOptions): string {
+/** `locale` : code de langue de la page ('fr' ou 'en'). Sans lui, la date reste en anglais (comportement historique). */
+export function formatDate(date: string | Date, options?: Intl.DateTimeFormatOptions, locale: string = 'en-US'): string {
   const defaultOptions: Intl.DateTimeFormatOptions = {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
   };
 
-  return new Intl.DateTimeFormat('en-US', options || defaultOptions).format(new Date(date));
+  const intlLocale = locale === 'fr' ? 'fr-FR' : locale === 'en' ? 'en-US' : locale;
+  // Une valeur qui n'est pas une langue (ex. « favicon.ico » capté par la route [locale]) ne doit pas faire planter la page.
+  let safeLocale = 'en-US';
+  try {
+    if (Intl.DateTimeFormat.supportedLocalesOf(intlLocale).length) safeLocale = intlLocale;
+  } catch {
+    // étiquette de langue invalide : on garde l'anglais
+  }
+  return new Intl.DateTimeFormat(safeLocale, options || defaultOptions).format(new Date(date));
 }
 
-export function formatDateShort(date: string | Date): string {
-  return formatDate(date, { year: 'numeric', month: 'short' });
+export function formatDateShort(date: string | Date, locale?: string): string {
+  return formatDate(date, { year: 'numeric', month: 'short' }, locale);
 }
 
 export function calculateDuration(startDate: string | Date, endDate?: string | Date): string {
