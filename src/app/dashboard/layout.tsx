@@ -88,7 +88,7 @@ const DashboardLayoutContent = ({ children }: DashboardLayoutProps) => {
     <div className="min-h-screen w-full bg-white dark:bg-slate-950 flex">
       <DashboardSidebar user={authUser} />
       <div className={cn(
-        "flex-1 flex flex-col min-h-screen transition-all duration-300 ease-in-out",
+        "flex-1 min-w-0 flex flex-col min-h-screen transition-all duration-300 ease-in-out",
         !isMobile && (isCollapsed ? "lg:ml-20" : "lg:ml-72")
       )}>
         <DashboardHeader user={authUser} />
