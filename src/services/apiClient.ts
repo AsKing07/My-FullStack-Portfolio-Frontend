@@ -58,7 +58,7 @@ apiClient.interceptors.response.use(
     const isAuthAttempt = originalRequest?.url?.includes('/auth/login') || originalRequest?.url?.includes('/auth/refresh');
     if (error.response?.status === 401 && !originalRequest._retry && !isAuthAttempt) {
       originalRequest._retry = true;
-      const { refreshToken, setToken, logout } = useAuthStore.getState();
+      const { refreshToken, setToken, setRefreshToken, logout } = useAuthStore.getState();
 
       if (!refreshToken) {
         logout();
@@ -80,8 +80,12 @@ apiClient.interceptors.response.use(
       isRefreshing = true;
       try {
         const response = await axios.post(`${API_BASE_URL}/auth/refresh`, { refreshToken });
-        const newToken = response.data.token;
+        // L'API renvoie { accessToken, refreshToken } : un nouveau refresh token à chaque
+        // renouvellement, qu'on garde pour que la session dure tant qu'elle sert.
+        const newToken: string | undefined = response.data.accessToken;
+        if (!newToken) throw new Error('Réponse de renouvellement sans accessToken');
         setToken(newToken);
+        if (response.data.refreshToken) setRefreshToken(response.data.refreshToken);
         processQueue(null, newToken);
         originalRequest.headers.Authorization = 'Bearer ' + newToken;
         return apiClient(originalRequest);
