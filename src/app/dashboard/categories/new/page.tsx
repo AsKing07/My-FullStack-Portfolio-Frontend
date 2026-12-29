@@ -5,12 +5,14 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Card } from '@/components/ui/card_component';
+import { Input } from '@/components/ui/form/input_component';
+import { Textarea } from '@/components/ui/form/textarea_component';
 import { Button } from '@/components/ui/button_component';
 import { LoadingSpinner } from '@/components/ui/loading_spinner';
 import { useCategory } from '@/hooks/useCategory';
 import { useToast } from '@/hooks/useToast';
 
+import { FormSection, Field } from '@/components/ui/form_section';
 const categorySchema = z.object({
   name: z.string().min(2, 'Le nom doit contenir au moins 2 caractères'),
   slug: z.string()
@@ -22,6 +24,8 @@ const categorySchema = z.object({
 });
 
 type CategoryFormData = z.infer<typeof categorySchema>;
+
+
 
 export default function NewCategoryPage() {
   const router = useRouter();
@@ -81,30 +85,21 @@ export default function NewCategoryPage() {
     '#EC4899', '#6B7280', '#14B8A6', '#F97316', '#84CC16'
   ];
 
+  const colorValue = watch('color');
+
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Nouvelle Catégorie</h1>
-          <p className="text-muted-foreground">Créer une nouvelle catégorie pour organiser vos projets</p>
-        </div>
-        <Button 
-          variant="outline" 
-          onClick={() => router.push('/dashboard/categories')}
-        >
-          Retour
-        </Button>
+    <div className="mx-auto w-full max-w-3xl">
+      <div className="mb-8">
+        <h1 className="type-title1">Nouvelle catégorie</h1>
+        <p className="type-callout mt-2 text-muted-foreground">Créer une nouvelle catégorie pour organiser vos projets</p>
       </div>
 
-      <Card className="p-6">
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        <FormSection title="Identité" description="Nom affiché et adresse utilisée dans les liens.">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {/* Nom */}
-            <div className="space-y-2">
-              <label htmlFor="name" className="text-sm font-medium">
-                Nom de la catégorie *
-              </label>
-              <input
+            <Field id="name" label="Nom de la catégorie" required error={errors.name?.message}>
+              <Input
                 id="name"
                 type="text"
                 {...register('name')}
@@ -112,129 +107,132 @@ export default function NewCategoryPage() {
                   register('name').onChange(e);
                   handleNameChange(e);
                 }}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
                 placeholder="Ex: Développement Web"
+                aria-invalid={!!errors.name}
+                aria-describedby={errors.name ? 'name-error' : undefined}
               />
-              {errors.name && (
-                <p className="text-sm text-red-600">{errors.name.message}</p>
-              )}
-            </div>
+            </Field>
 
             {/* Slug */}
-            <div className="space-y-2">
-              <label htmlFor="slug" className="text-sm font-medium">
-                Slug *
-              </label>
-              <input
+            <Field
+              id="slug"
+              label="Slug"
+              required
+              error={errors.slug?.message}
+              hint="Généré automatiquement à partir du nom. Peut être modifié."
+            >
+              <Input
                 id="slug"
                 type="text"
                 {...register('slug')}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
+                className="font-mono"
                 placeholder="Ex: developpement-web"
+                aria-invalid={!!errors.slug}
+                aria-describedby={errors.slug ? 'slug-error' : 'slug-hint'}
               />
-              {errors.slug && (
-                <p className="text-sm text-red-600">{errors.slug.message}</p>
-              )}
-              <p className="text-xs text-muted-foreground">
-                Généré automatiquement à partir du nom. Peut être modifié.
-              </p>
-            </div>
+            </Field>
           </div>
 
           {/* Description */}
-          <div className="space-y-2">
-            <label htmlFor="description" className="text-sm font-medium">
-              Description
-            </label>
-            <textarea
+          <Field id="description" label="Description" error={errors.description?.message}>
+            <Textarea
               id="description"
               {...register('description')}
               rows={3}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
               placeholder="Description de la catégorie..."
+              aria-invalid={!!errors.description}
             />
-            {errors.description && (
-              <p className="text-sm text-red-600">{errors.description.message}</p>
-            )}
-          </div>
+          </Field>
+        </FormSection>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <FormSection title="Apparence" description="Couleur et icône utilisées pour repérer la catégorie.">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {/* Couleur */}
-            <div className="space-y-2">
-              <label htmlFor="color" className="text-sm font-medium">
-                Couleur
-              </label>
+            <Field id="color" label="Couleur">
               <div className="space-y-3">
-                <input
-                  id="color"
-                  type="color"
-                  {...register('color')}
-                  className="w-full h-10 border border-gray-300 rounded-md cursor-pointer dark:border-gray-600"
-                />
-                <div className="flex flex-wrap gap-2">
-                  {commonColors.map((color) => (
-                    <button
-                      key={color}
-                      type="button"
-                      onClick={() => setValue('color', color)}
-                      className="w-8 h-8 rounded-full border-2 border-gray-300 hover:border-gray-400 transition-colors"
-                      style={{ backgroundColor: color }}
-                      title={color}
-                      aria-label={`Sélectionner la couleur ${color}`}
-                    />
-                  ))}
+                <div className="flex items-center gap-3">
+                  <input
+                    id="color"
+                    type="color"
+                    {...register('color')}
+                    className="h-10 w-14 shrink-0 cursor-pointer rounded-[0.625rem] border border-input bg-card p-1 dark:bg-foreground/[0.04]"
+                  />
+                  <span className="type-footnote font-mono uppercase tabular-nums text-muted-foreground">
+                    {colorValue || 'Aucune'}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Couleurs suggérées">
+                  {commonColors.map((color) => {
+                    const selected = colorValue?.toLowerCase() === color.toLowerCase();
+                    return (
+                      <button
+                        key={color}
+                        type="button"
+                        onClick={() => setValue('color', color)}
+                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-transform duration-150 active:scale-90"
+                        title={color}
+                        aria-label={`Sélectionner la couleur ${color}`}
+                        aria-pressed={selected}
+                      >
+                        <span
+                          className={`h-7 w-7 rounded-full shadow-[inset_0_0_0_1px_var(--hairline)] ${selected ? 'ring-2 ring-primary ring-offset-2 ring-offset-card' : ''}`}
+                          style={{ backgroundColor: color }}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
-            </div>
+            </Field>
 
             {/* Icône */}
-            <div className="space-y-2">
-              <label htmlFor="icon" className="text-sm font-medium">
-                Icône FontAwesome
-              </label>
-              <input
+            <Field
+              id="icon"
+              label="Icône FontAwesome"
+              error={errors.icon?.message}
+              hint="Classe FontAwesome (ex: fas fa-code, far fa-folder, etc.)"
+            >
+              <Input
                 id="icon"
                 type="text"
                 {...register('icon')}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
                 placeholder="Ex: fas fa-code"
+                aria-invalid={!!errors.icon}
+                aria-describedby={errors.icon ? 'icon-error' : 'icon-hint'}
               />
-              <p className="text-xs text-muted-foreground">
-                Classe FontAwesome (ex: fas fa-code, far fa-folder, etc.)
-              </p>
-              {errors.icon && (
-                <p className="text-sm text-red-600">{errors.icon.message}</p>
-              )}
-            </div>
+            </Field>
           </div>
+        </FormSection>
 
-          {/* Actions */}
-          <div className="flex gap-4 pt-6">
-            <Button 
-              type="submit" 
+        {/* Actions */}
+        <div className="sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-2xl border border-hairline p-3 pl-5 material-chrome shadow-[var(--shadow-card)]">
+          <p className="type-footnote hidden text-muted-foreground sm:block">* Champs obligatoires</p>
+          <div className="ml-auto flex gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => router.push('/dashboard/categories')}
               disabled={isSubmitting}
-              className="flex-1"
+            >
+              Annuler
+            </Button>
+            <Button
+              type="submit"
+              disabled={isSubmitting}
             >
               {isSubmitting ? (
                 <>
-                  <LoadingSpinner size="sm" />
+                  <LoadingSpinner size="sm" className="border-primary-foreground/30 border-t-primary-foreground" />
                   Création...
                 </>
               ) : (
                 'Créer la catégorie'
               )}
             </Button>
-            <Button 
-              type="button" 
-              variant="outline"
-              onClick={() => router.push('/dashboard/categories')}
-              disabled={isSubmitting}
-            >
-              Annuler
-            </Button>
           </div>
-        </form>
-      </Card>
+        </div>
+      </form>
     </div>
   );
 }

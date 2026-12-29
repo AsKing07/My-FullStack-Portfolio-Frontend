@@ -1,30 +1,32 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useBlog } from '@/hooks/useBlogPost';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card_component';
 import { Button } from '@/components/ui/button_component';
 import { Badge } from '@/components/ui/badge_component';
 import { Input } from '@/components/ui/form/input_component';
-import { 
-  Plus, 
-  Edit, 
-  Trash2, 
-  Eye, 
-  Calendar, 
-  Clock, 
-  Search, 
-  Filter,
+import { motion } from 'framer-motion';
+import {
+  Plus,
+  Edit,
+  Trash2,
+  Eye,
+  Calendar,
+  Clock,
+  Search,
   Star,
   Globe,
   FileText,
-  Archive
+  Archive,
+  type LucideIcon,
 } from 'lucide-react';
+import { springs } from '@/components/ui/motion';
 import { useToast } from '@/hooks/useToast';
-import { formatDate } from '@/lib/utils';
+import { cn, formatDate } from '@/lib/utils';
 import { PostStatus } from '@/types/BlogPost/BlogPost';
 
+import { SegmentedControl } from '@/components/ui/segmented_control';
 export default function BlogPage() {
   const router = useRouter();
   const { toast } = useToast();
@@ -58,11 +60,11 @@ export default function BlogPage() {
   const getStatusBadge = (status: PostStatus) => {
     switch (status) {
       case PostStatus.PUBLISHED:
-        return <Badge variant="default" className="flex items-center gap-1"><Globe className="w-3 h-3" />Publié</Badge>;
+        return <Badge variant="success"><Globe className="h-3 w-3" aria-hidden="true" />Publié</Badge>;
       case PostStatus.DRAFT:
-        return <Badge variant="secondary" className="flex items-center gap-1"><FileText className="w-3 h-3" />Brouillon</Badge>;
+        return <Badge variant="secondary"><FileText className="h-3 w-3" aria-hidden="true" />Brouillon</Badge>;
       case PostStatus.ARCHIVED:
-        return <Badge variant="outline" className="flex items-center gap-1"><Archive className="w-3 h-3" />Archivé</Badge>;
+        return <Badge variant="outline"><Archive className="h-3 w-3" aria-hidden="true" />Archivé</Badge>;
       default:
         return <Badge variant="secondary">Inconnu</Badge>;
     }
@@ -92,300 +94,246 @@ export default function BlogPage() {
   const draftCount = posts.filter(post => post.status === PostStatus.DRAFT).length;
   const featuredCount = posts.filter(post => post.featured).length;
 
+  const hasFilters = !!searchQuery || statusFilter !== 'ALL' || featuredFilter !== 'ALL';
+
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Gestion du Blog</h1>
-          <p className="text-muted-foreground">
+          <h1 className="type-title1">Gestion du Blog</h1>
+          <p className="type-callout mt-2 text-muted-foreground tabular-nums">
             {posts.length} article{posts.length > 1 ? 's' : ''} au total
           </p>
         </div>
-        <Button onClick={() => router.push('/dashboard/blog/new')}>
-          <Plus className="mr-2 h-4 w-4" />
+        <Button onClick={() => router.push('/dashboard/blog/new')} className="self-start sm:self-auto">
+          <Plus aria-hidden="true" />
           Nouvel article
         </Button>
       </div>
 
       {/* Statistiques */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
-              <Globe className="w-5 h-5 text-green-600" />
-              <div>
-                <p className="text-sm text-muted-foreground">Publiés</p>
-                <p className="text-2xl font-bold">{publishedCount}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
-              <FileText className="w-5 h-5 text-blue-600" />
-              <div>
-                <p className="text-sm text-muted-foreground">Brouillons</p>
-                <p className="text-2xl font-bold">{draftCount}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
-              <Star className="w-5 h-5 text-yellow-600" />
-              <div>
-                <p className="text-sm text-muted-foreground">En vedette</p>
-                <p className="text-2xl font-bold">{featuredCount}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
-              <Clock className="w-5 h-5 text-purple-600" />
-              <div>
-                <p className="text-sm text-muted-foreground">Total</p>
-                <p className="text-2xl font-bold">{posts.length}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+        <StatTile icon={Globe} label="Publiés" value={publishedCount} />
+        <StatTile icon={FileText} label="Brouillons" value={draftCount} />
+        <StatTile icon={Star} label="En vedette" value={featuredCount} />
+        <StatTile icon={Clock} label="Total" value={posts.length} />
       </div>
 
-      {/* Section des filtres */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Filter className="w-5 h-5" />
-            Filtres
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col space-y-4">
-            {/* Recherche */}
-            <div className="flex-1">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Rechercher par titre, excerpt, contenu..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-            </div>
-            
-            {/* Filtres par boutons */}
-            <div className="flex flex-wrap gap-4">
-              {/* Filtre par statut */}
-              <div className="flex gap-2 flex-wrap">
-                <span className="text-sm font-medium">Statut:</span>
-                <Button
-                  variant={statusFilter === 'ALL' ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setStatusFilter('ALL')}
-                >
-                  Tous
-                </Button>
-                <Button
-                  variant={statusFilter === PostStatus.PUBLISHED ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setStatusFilter(PostStatus.PUBLISHED)}
-                  className="flex items-center gap-1"
-                >
-                  <Globe className="w-3 h-3" />
-                  Publiés
-                </Button>
-                <Button
-                  variant={statusFilter === PostStatus.DRAFT ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setStatusFilter(PostStatus.DRAFT)}
-                  className="flex items-center gap-1"
-                >
-                  <FileText className="w-3 h-3" />
-                  Brouillons
-                </Button>
-                <Button
-                  variant={statusFilter === PostStatus.ARCHIVED ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setStatusFilter(PostStatus.ARCHIVED)}
-                  className="flex items-center gap-1"
-                >
-                  <Archive className="w-3 h-3" />
-                  Archivés
-                </Button>
-              </div>
-
-              {/* Filtre par featured */}
-              <div className="flex gap-2 flex-wrap">
-                <span className="text-sm font-medium">Type:</span>
-                <Button
-                  variant={featuredFilter === 'ALL' ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setFeaturedFilter('ALL')}
-                >
-                  Tous
-                </Button>
-                <Button
-                  variant={featuredFilter === 'FEATURED' ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setFeaturedFilter('FEATURED')}
-                  className="flex items-center gap-1"
-                >
-                  <Star className="w-3 h-3" />
-                  En vedette
-                </Button>
-                <Button
-                  variant={featuredFilter === 'NORMAL' ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setFeaturedFilter('NORMAL')}
-                >
-                  Normaux
-                </Button>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Filtres */}
+      <div className="flex flex-col gap-3">
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-tertiary-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            type="search"
+            aria-label="Rechercher des articles"
+            placeholder="Rechercher par titre, excerpt, contenu..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="rounded-full pl-10"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <SegmentedControl showLabel
+            label="Statut"
+            value={statusFilter}
+            onChange={(v) => setStatusFilter(v as PostStatus | 'ALL')}
+            options={[
+              { value: 'ALL', label: 'Tous' },
+              { value: PostStatus.PUBLISHED, label: 'Publiés' },
+              { value: PostStatus.DRAFT, label: 'Brouillons' },
+              { value: PostStatus.ARCHIVED, label: 'Archivés' },
+            ]}
+          />
+          <SegmentedControl showLabel
+            label="Type"
+            value={featuredFilter}
+            onChange={(v) => setFeaturedFilter(v as 'ALL' | 'FEATURED' | 'NORMAL')}
+            options={[
+              { value: 'ALL', label: 'Tous' },
+              { value: 'FEATURED', label: 'En vedette' },
+              { value: 'NORMAL', label: 'Normaux' },
+            ]}
+          />
+        </div>
+      </div>
 
       {/* Liste des articles */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="w-5 h-5" />
-            Articles ({filteredPosts.length})
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+      <section aria-labelledby="blog-list-title">
+        <h2 id="blog-list-title" className="type-headline mb-2 px-1 tabular-nums">
+          Articles ({filteredPosts.length})
+        </h2>
+        <div className="surface-card overflow-hidden">
           {loading ? (
-            <div>Chargement...</div>
+            <div className="divide-y divide-hairline" role="status" aria-label="Chargement des articles">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="space-y-2 px-5 py-4">
+                  <div className="skeleton h-5 w-1/2" />
+                  <div className="skeleton h-4 w-5/6" />
+                  <div className="skeleton h-3 w-1/3" />
+                </div>
+              ))}
+            </div>
           ) : error ? (
-            <div className="text-red-500">{error}</div>
+            <div className="px-5 py-12 text-center" role="alert">
+              <p className="type-callout text-destructive">{error}</p>
+            </div>
           ) : filteredPosts.length === 0 ? (
-            <div className="text-center py-8">
-              <FileText className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
-              <p className="text-muted-foreground">
-                {searchQuery || statusFilter !== 'ALL' || featuredFilter !== 'ALL' 
+            <div className="flex flex-col items-center px-5 py-14 text-center">
+              <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-foreground/[0.05] text-muted-foreground">
+                <FileText className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <p className="type-headline">
+                {hasFilters ? 'Aucun résultat' : 'Aucun article'}
+              </p>
+              <p className="type-callout mt-1 text-muted-foreground">
+                {hasFilters
                   ? 'Aucun article ne correspond aux filtres.'
-                  : 'Aucun article créé pour le moment.'
-                }
+                  : 'Aucun article créé pour le moment.'}
               </p>
               {!searchQuery && statusFilter === 'ALL' && featuredFilter === 'ALL' && (
-                <Button 
-                  className="mt-4" 
+                <Button
+                  variant="tinted"
+                  size="sm"
+                  className="mt-5"
                   onClick={() => router.push('/dashboard/blog/new')}
                 >
-                  <Plus className="mr-2 h-4 w-4" />
+                  <Plus aria-hidden="true" />
                   Créer le premier article
                 </Button>
               )}
             </div>
           ) : (
-            <div className="space-y-4">
+            <ul className="divide-y divide-hairline">
               {filteredPosts
                 .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
                 .map((post) => (
-                <div 
-                  key={post.id} 
-                  className={`border rounded-lg p-4 transition-all hover:shadow-md ${
-                    post.featured ? 'border-yellow-200 bg-yellow-50/50 dark:bg-yellow-900/10' : ''
-                  }`}
+                <li
+                  key={post.id}
+                  className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-foreground/[0.03] lg:flex-row lg:items-center lg:justify-between lg:gap-6"
                 >
-                  <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-2">
-                        <h3 className="font-semibold text-lg">{post.title}</h3>
-                        {post.featured && (
-                          <Star className="w-4 h-4 text-yellow-500 fill-current" />
-                        )}
-                        {getStatusBadge(post.status)}
-                      </div>
-                      
-                      {post.excerpt && (
-                        <p className="text-sm text-muted-foreground mb-2 line-clamp-2">
-                          {post.excerpt}
-                        </p>
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-1 flex flex-wrap items-center gap-2">
+                      <h3 className="type-headline min-w-0 truncate">
+                        <button
+                          type="button"
+                          onClick={() => router.push(`/dashboard/blog/${post.slug}`)}
+                          className="cursor-pointer text-left hover:text-primary focus-visible:outline-none focus-visible:underline"
+                        >
+                          {post.title}
+                        </button>
+                      </h3>
+                      {post.featured && (
+                        <Star className="h-3.5 w-3.5 shrink-0 fill-current text-warning" aria-label="En vedette" />
                       )}
-                      
-                      <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="w-3 h-3" />
-                          {post.publishedAt ? formatDate(post.publishedAt) : 'Non publié'}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          {post.readingTime} min de lecture
-                        </span>
-                        <span>Modifié le {formatDate(post.updatedAt)}</span>
-                      </div>
+                      {getStatusBadge(post.status)}
+                    </div>
 
-                      {post.tags && post.tags.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-2">
-                          {post.tags.slice(0, 3).map((tag, index) => (
-                            <Badge key={index} variant="outline" className="text-xs">
-                              {tag}
-                            </Badge>
-                          ))}
-                          {post.tags.length > 3 && (
-                            <Badge variant="outline" className="text-xs">
-                              +{post.tags.length - 3}
-                            </Badge>
-                          )}
-                        </div>
-                      )}
+                    {post.excerpt && (
+                      <p className="type-callout mb-2 line-clamp-2 text-muted-foreground">
+                        {post.excerpt}
+                      </p>
+                    )}
+
+                    <div className="type-footnote flex flex-wrap gap-x-4 gap-y-1 text-tertiary-foreground tabular-nums">
+                      <span className="flex items-center gap-1">
+                        <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                        {post.publishedAt ? formatDate(post.publishedAt) : 'Non publié'}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                        {post.readingTime} min de lecture
+                      </span>
+                      <span>Modifié le {formatDate(post.updatedAt)}</span>
                     </div>
-                    
-                    <div className="flex gap-2">
-                      {post.status === PostStatus.PUBLISHED && (
-                        <Button 
-                          variant="outline" 
-                          size="icon"
-                          onClick={() => window.open(`/blog/${post.slug}`, '_blank')}
-                          title="Voir l'article"
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                      )}
-                      
-                      <Button 
-                        variant="outline" 
-                        size="icon"
-                        onClick={() => router.push(`/dashboard/blog/${post.slug}`)}
-                        title="Modifier"
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      
-                      {post.status === PostStatus.DRAFT && (
-                        <Button 
-                          variant="default" 
-                          size="icon"
-                          onClick={() => handlePublish(post.id)}
-                          title="Publier"
-                        >
-                          <Globe className="h-4 w-4" />
-                        </Button>
-                      )}
-                      
-                      <Button
-                        variant="destructive"
-                        size="icon"
-                        onClick={() => handleDelete(post.id)}
-                        title="Supprimer"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
+
+                    {post.tags && post.tags.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {post.tags.slice(0, 3).map((tag, index) => (
+                          <Badge key={index} variant="secondary">
+                            {tag}
+                          </Badge>
+                        ))}
+                        {post.tags.length > 3 && (
+                          <Badge variant="outline" className="tabular-nums">
+                            +{post.tags.length - 3}
+                          </Badge>
+                        )}
+                      </div>
+                    )}
                   </div>
-                </div>
+
+                  <div className="flex shrink-0 items-center gap-1">
+                    {post.status === PostStatus.DRAFT && (
+                      <Button
+                        variant="tinted"
+                        size="sm"
+                        onClick={() => handlePublish(post.id)}
+                        className="mr-1"
+                      >
+                        <Globe aria-hidden="true" />
+                        Publier
+                      </Button>
+                    )}
+
+                    {post.status === PostStatus.PUBLISHED && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => window.open(`/blog/${post.slug}`, '_blank')}
+                        aria-label={`Voir l'article ${post.title}`}
+                        title="Voir l'article"
+                        className="text-muted-foreground hover:text-foreground"
+                      >
+                        <Eye aria-hidden="true" />
+                      </Button>
+                    )}
+
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => router.push(`/dashboard/blog/${post.slug}`)}
+                      aria-label={`Modifier ${post.title}`}
+                      title="Modifier"
+                      className="text-muted-foreground hover:text-foreground"
+                    >
+                      <Edit aria-hidden="true" />
+                    </Button>
+
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleDelete(post.id)}
+                      aria-label={`Supprimer ${post.title}`}
+                      title="Supprimer"
+                      className="text-destructive hover:bg-destructive/10"
+                    >
+                      <Trash2 aria-hidden="true" />
+                    </Button>
+                  </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </div>
   );
 }
+
+function StatTile({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: number }) {
+  return (
+    <div className="surface-card flex flex-col gap-3 p-5">
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+      </span>
+      <div>
+        <p className="type-title2 tabular-nums">{value}</p>
+        <p className="type-footnote mt-0.5 text-muted-foreground">{label}</p>
+      </div>
+    </div>
+  );
+}
+

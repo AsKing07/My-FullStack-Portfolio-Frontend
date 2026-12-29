@@ -2,63 +2,93 @@
 
 import { useTranslations } from "next-intl"
 import { Link } from "@/i18n/navigation"
-import { Github, Linkedin, Mail, Heart, Globe, Twitter } from "lucide-react"
-import { Button } from "@/components/ui/button_component"
+import { Github, Linkedin, Mail, Globe, Twitter } from "lucide-react"
 import { useUser } from "@/hooks/useUser"
 
 export function Footer() {
   const t = useTranslations('Footer')
-  const { user, loading, error } = useUser()
+  const nav = useTranslations('Nav')
+  const { user } = useUser()
+
+  const exploreLinks = [
+    { name: nav('about'), href: "/about" },
+    { name: nav('experience'), href: "/experience" },
+    { name: nav('education'), href: "/education" },
+    { name: nav('certifications'), href: "/certifications" },
+    { name: nav('projects'), href: "/projects" },
+    { name: nav('devStats'), href: "/github-stats" },
+    { name: nav('blog'), href: "/blog" },
+    { name: nav('contact'), href: "/contact" },
+  ]
+
+  const socialLinks = [
+    user?.github && { href: user.github, label: t('github'), icon: Github },
+    user?.linkedin && { href: user.linkedin, label: t('linkedin'), icon: Linkedin },
+    user?.twitter && { href: user.twitter, label: t('twitter'), icon: Twitter },
+    user?.website && { href: user.website, label: t('website'), icon: Globe },
+  ].filter(Boolean) as { href: string; label: string; icon: typeof Github }[]
+
+  const name = user?.name || "Charbel SONON"
 
   return (
-    <footer className="border-t bg-background">
-      <div className="mx-auto max-w-7xl px-6 py-12 md:flex md:items-center md:justify-between lg:px-8">
-        <div className="flex justify-center space-x-4 md:order-2">
-          {user?.github && (
-            <Button variant="ghost" size="icon" asChild>
-              <Link href={user.github} target="_blank" rel="noopener noreferrer">
-                <Github className="h-5 w-5" />
-                <span className="sr-only">{t('github')}</span>
-              </Link>
-            </Button>
-          )}
-          {user?.linkedin && (
-            <Button variant="ghost" size="icon" asChild>
-              <Link href={user.linkedin} target="_blank" rel="noopener noreferrer">
-                <Linkedin className="h-5 w-5" />
-                <span className="sr-only">{t('linkedin')}</span>
-              </Link>
-            </Button>
-          )}
-          {user?.twitter && (
-            <Button variant="ghost" size="icon" asChild>
-              <Link href={user.twitter} target="_blank" rel="noopener noreferrer">
-                <Twitter className="h-5 w-5" />
-                <span className="sr-only">{t('twitter')}</span>
-              </Link>
-            </Button>
-          )}
-          {user?.website && (
-            <Button variant="ghost" size="icon" asChild>
-              <Link href={user.website} target="_blank" rel="noopener noreferrer">
-                <Globe className="h-5 w-5" />
-                <span className="sr-only">{t('website')}</span>
-              </Link>
-            </Button>
-          )}
-          <Button variant="ghost" size="icon" asChild>
-            <Link href="/contact">
-              <Mail className="h-5 w-5" />
-              <span className="sr-only">{t('contact')}</span>
-            </Link>
-          </Button>
+    <footer className="surface-grouped border-t border-hairline">
+      <div className="container py-12">
+        <div className="flex flex-col gap-10 md:flex-row md:items-start md:justify-between">
+          <div className="max-w-xs space-y-2">
+            <p className="type-headline text-foreground">Charbel Sonon</p>
+            <p className="type-footnote text-muted-foreground">
+              {t('builtWith')} {name}.
+            </p>
+          </div>
+
+          <nav aria-label={t('explore')} className="space-y-3">
+            <h2 className="type-footnote font-semibold text-foreground">{t('explore')}</h2>
+            <ul className="grid grid-cols-2 gap-x-10 gap-y-2 sm:grid-cols-4 md:grid-cols-2">
+              {exploreLinks.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="type-footnote text-muted-foreground transition-colors hover:text-foreground hover:underline underline-offset-2"
+                  >
+                    {link.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="space-y-3">
+            <h2 className="type-footnote font-semibold text-foreground">{t('connect')}</h2>
+            <ul className="flex items-center gap-2">
+              {socialLinks.map(({ href, label, icon: Icon }) => (
+                <li key={href}>
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={label}
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-foreground/[0.05] text-muted-foreground transition-[color,background-color,transform] duration-200 hover:bg-foreground/[0.09] hover:text-foreground active:scale-95"
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+              <li>
+                <Link
+                  href="/contact"
+                  aria-label={t('contact')}
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-foreground/[0.05] text-muted-foreground transition-[color,background-color,transform] duration-200 hover:bg-foreground/[0.09] hover:text-foreground active:scale-95"
+                >
+                  <Mail className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </li>
+            </ul>
+          </div>
         </div>
 
-        <div className="mt-8 md:order-1 md:mt-0">
-          <p className="text-center text-sm leading-5 text-muted-foreground flex items-center justify-center gap-1">
-            &copy; {new Date().getFullYear()} {t('madeWithPrefix')}{" "}
-            <Heart className="h-4 w-4 text-red-500 fill-current" />
-            {t('madeWithSuffix')} {user?.name || "Charbel SONON"}.
+        <div className="mt-10 border-t border-hairline pt-6">
+          <p className="type-caption text-tertiary-foreground">
+            © {new Date().getFullYear()} {name}. {t('rights')}
           </p>
         </div>
       </div>

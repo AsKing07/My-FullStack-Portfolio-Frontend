@@ -57,21 +57,22 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
       }
 
       return (
-        <div className="flex flex-col items-center justify-center p-6 min-h-[200px] bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900 rounded-lg text-center">
-          <AlertTriangle className="h-12 w-12 text-red-500 mb-4" aria-hidden="true" />
-          <h2 className="text-xl font-semibold text-red-700 dark:text-red-400 mb-2">
+        <div role="alert" className="surface-card flex min-h-[200px] flex-col items-center justify-center p-8 text-center">
+          <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+            <AlertTriangle className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <h2 className="type-title3 mb-2 text-foreground">
             An error has occurred
           </h2>
-          <p className="text-slate-600 dark:text-slate-300 mb-4 max-w-md">
+          <p className="type-callout mb-5 max-w-md text-muted-foreground">
             {this.state.error?.message || "Quelque chose s'est mal passé lors du chargement de cette section."}
           </p>
           <div className="flex gap-4">
             <Button 
               onClick={this.resetErrorBoundary} 
-              variant="outline" 
-              className="flex items-center gap-2"
+              variant="secondary"
             >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              <RefreshCw aria-hidden="true" />
               Try again
             </Button>
             <Button 

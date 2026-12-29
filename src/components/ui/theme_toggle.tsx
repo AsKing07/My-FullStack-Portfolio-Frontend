@@ -3,20 +3,25 @@
 import * as React from "react"
 import { Moon, Sun } from "lucide-react"
 import { useTheme } from "next-themes"
+import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button_component"
+import { cn } from "@/lib/utils"
 
-export function ThemeToggle() {
-  const { setTheme, theme } = useTheme()
+export function ThemeToggle({ className }: { className?: string }) {
+  const t = useTranslations("Nav")
+  const { setTheme, resolvedTheme } = useTheme()
+  const isDark = resolvedTheme === "dark"
 
   return (
     <Button
       variant="ghost"
       size="icon"
-      onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+      className={cn("relative text-muted-foreground hover:text-foreground", className)}
+      onClick={() => setTheme(isDark ? "light" : "dark")}
+      aria-label={isDark ? t("switchToLight") : t("switchToDark")}
     >
-      <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-      <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-      <span className="sr-only">Switch theme</span>
+      <Sun className="rotate-0 scale-100 transition-transform duration-300 ease-[var(--ease-out-quint)] dark:-rotate-90 dark:scale-0" />
+      <Moon className="absolute rotate-90 scale-0 transition-transform duration-300 ease-[var(--ease-out-quint)] dark:rotate-0 dark:scale-100" />
     </Button>
   )
 }

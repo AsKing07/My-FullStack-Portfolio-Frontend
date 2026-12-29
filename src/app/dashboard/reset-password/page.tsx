@@ -2,23 +2,23 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from "next/navigation";
-import { motion } from 'framer-motion';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card_component';
 import { Input } from '@/components/ui/form/input_component';
 import { Button } from '@/components/ui/button_component';
+import { Reveal } from '@/components/ui/motion';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Eye, EyeOff, Lock, CheckCircle, XCircle } from 'lucide-react';
+import { ArrowLeft, Check, CheckCircle2, Circle, Eye, EyeOff, XCircle } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { AuthService } from '@/services/auth.service';
+import { cn } from '@/lib/utils';
 import Link from 'next/link';
 
 const formSchema = z.object({
   password: z.string()
     .min(8, { message: 'Le mot de passe doit contenir au moins 8 caractères' })
-    .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, { 
-      message: 'Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre' 
+    .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, {
+      message: 'Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre'
     }),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
@@ -27,6 +27,29 @@ const formSchema = z.object({
 });
 
 type FormValues = z.infer<typeof formSchema>;
+
+/** Cadre commun des écrans d'authentification : une carte centrée sur le fond groupé. */
+function AuthFrame({ children, footer }: { children: React.ReactNode; footer?: React.ReactNode }) {
+  return (
+    <main className="flex min-h-screen w-full items-center justify-center bg-muted px-4 py-12">
+      <Reveal immediate className="w-full max-w-sm">
+        <div className="surface-card p-8">{children}</div>
+        {footer && <div className="mt-6 flex justify-center">{footer}</div>}
+      </Reveal>
+    </main>
+  );
+}
+
+function Monogram() {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-12 w-12 items-center justify-center rounded-[0.75rem] bg-foreground text-[1.0625rem] font-semibold tracking-[-0.01em] text-background"
+    >
+      CS
+    </span>
+  );
+}
 
 export default function ResetPasswordPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -72,7 +95,7 @@ export default function ResetPasswordPage() {
     setIsSubmitting(true);
     try {
       const response = await AuthService.resetPassword(token, values.password);
-      
+
       if (response.success) {
         setIsSuccess(true);
         toast.success('Votre mot de passe a été réinitialisé avec succès.');
@@ -104,194 +127,164 @@ export default function ResetPasswordPage() {
     return checks;
   };
 
+  const backToLogin = (
+    <Link
+      href="/dashboard/login"
+      className="inline-flex items-center gap-1 type-footnote text-primary hover:underline underline-offset-2"
+    >
+      <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+      Retour à la connexion
+    </Link>
+  );
+
   if (!token) {
     return (
-      <div className="min-h-screen w-full bg-gradient-to-br from-slate-900 to-slate-800 flex items-center justify-center p-4">
-        <Card className="border-0 shadow-lg max-w-md w-full">
-          <CardHeader className="text-center">
-            <XCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
-            <CardTitle>Lien invalide</CardTitle>
-            <CardDescription>
-              Ce lien de réinitialisation n'est pas valide.
-            </CardDescription>
-          </CardHeader>
-          <CardFooter>
-            <Link href="/dashboard/forgot-password" className="w-full">
-              <Button className="w-full">Demander un nouveau lien</Button>
-            </Link>
-          </CardFooter>
-        </Card>
-      </div>
+      <AuthFrame footer={backToLogin}>
+        <div className="flex flex-col items-center text-center">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive dark:bg-destructive/15">
+            <XCircle className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <h1 className="mt-5 type-title2">Lien invalide</h1>
+          <p className="mt-1.5 type-callout text-muted-foreground">
+            Ce lien de réinitialisation n&apos;est pas valide.
+          </p>
+        </div>
+        <Button asChild size="lg" className="mt-8 w-full">
+          <Link href="/dashboard/forgot-password">Demander un nouveau lien</Link>
+        </Button>
+      </AuthFrame>
     );
   }
 
   if (isSuccess) {
     return (
-      <div className="min-h-screen w-full bg-gradient-to-br from-slate-900 to-slate-800 flex items-center justify-center p-4">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="w-full max-w-md"
-        >
-          <Card className="border-0 shadow-lg">
-            <CardHeader className="text-center">
-              <div className="flex justify-center mb-4">
-                <div className="w-16 h-16 rounded-full bg-green-600 flex items-center justify-center">
-                  <CheckCircle className="w-8 h-8 text-white" />
-                </div>
-              </div>
-              <CardTitle className="text-2xl">Mot de passe réinitialisé</CardTitle>
-              <CardDescription>
-                Votre mot de passe a été modifié avec succès.
-                Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.
-              </CardDescription>
-            </CardHeader>
-            <CardFooter>
-              <Link href="/dashboard/login" className="w-full">
-                <Button className="w-full bg-green-600 hover:bg-green-700">
-                  Se connecter
-                </Button>
-              </Link>
-            </CardFooter>
-          </Card>
-        </motion.div>
-      </div>
+      <AuthFrame>
+        <div className="flex flex-col items-center text-center" role="status">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-success/10 text-success dark:bg-success/15">
+            <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <h1 className="mt-5 type-title2">Mot de passe réinitialisé</h1>
+          <p className="mt-1.5 type-callout text-muted-foreground">
+            Votre mot de passe a été modifié avec succès. Vous pouvez maintenant vous connecter avec votre
+            nouveau mot de passe.
+          </p>
+        </div>
+        <Button asChild size="lg" className="mt-8 w-full">
+          <Link href="/dashboard/login">Se connecter</Link>
+        </Button>
+      </AuthFrame>
     );
   }
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-br from-slate-900 to-slate-800 flex items-center justify-center p-4">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="w-full max-w-md"
-      >
-        <div className="text-center mb-8">
-          <div className="flex justify-center mb-6">
-            <div className="w-16 h-16 rounded-full bg-blue-600 flex items-center justify-center">
-              <Lock className="w-8 h-8 text-white" />
-            </div>
+    <AuthFrame footer={backToLogin}>
+      <div className="flex flex-col items-center text-center">
+        <Monogram />
+        <h1 className="mt-5 type-title2">Nouveau mot de passe</h1>
+        <p className="mt-1.5 type-callout text-muted-foreground">
+          Choisissez un mot de passe sécurisé pour votre compte.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5">
+        {/* Nouveau mot de passe */}
+        <div>
+          <label className="mb-1.5 block type-footnote font-medium" htmlFor="password">
+            Nouveau mot de passe
+          </label>
+          <div className="relative">
+            <Input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder="Nouveau mot de passe"
+              aria-invalid={errors.password ? true : undefined}
+              aria-describedby={cn(password && 'password-requirements', errors.password && 'password-error') || undefined}
+              {...register("password")}
+              className="pr-11"
+              disabled={isSubmitting}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="absolute right-0.5 top-1/2 h-9 w-9 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              onClick={() => setShowPassword(!showPassword)}
+              tabIndex={-1}
+              aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+            >
+              {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+            </Button>
           </div>
-          <h1 className="text-3xl font-bold text-white mb-2">Nouveau mot de passe</h1>
-          <p className="text-slate-400">Définissez votre nouveau mot de passe</p>
+
+          {/* Exigences du mot de passe */}
+          {password && (
+            <ul id="password-requirements" className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1">
+              {getPasswordValidation().map((check, index) => (
+                <li
+                  key={index}
+                  className={cn(
+                    'flex items-center gap-1.5 type-footnote transition-colors duration-200',
+                    check.valid ? 'text-success' : 'text-muted-foreground'
+                  )}
+                >
+                  {check.valid ? (
+                    <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Circle className="h-3 w-3 shrink-0 mx-[1px]" aria-hidden="true" />
+                  )}
+                  <span>{check.label}</span>
+                  <span className="sr-only">{check.valid ? ' (respecté)' : ' (manquant)'}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {errors.password && (
+            <p id="password-error" className="mt-1.5 type-footnote text-destructive">{errors.password.message}</p>
+          )}
         </div>
 
-        <Card className="border-0 shadow-lg">
-          <CardHeader>
-            <CardTitle>Réinitialiser le mot de passe</CardTitle>
-            <CardDescription>
-              Choisissez un mot de passe sécurisé pour votre compte
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-              {/* New Password */}
-              <div>
-                <label className="block text-sm font-medium mb-1" htmlFor="password">
-                  Nouveau mot de passe
-                </label>
-                <div className="relative">
-                  <Input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    placeholder="Nouveau mot de passe"
-                    {...register("password")}
-                    className="pl-10"
-                    disabled={isSubmitting}
-                  />
-                  <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="absolute right-0 top-0 h-full px-3"
-                    onClick={() => setShowPassword(!showPassword)}
-                    tabIndex={-1}
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4 text-muted-foreground" />
-                    ) : (
-                      <Eye className="h-4 w-4 text-muted-foreground" />
-                    )}
-                  </Button>
-                </div>
-                
-                {/* Password requirements */}
-                {password && (
-                  <div className="mt-2 space-y-1">
-                    {getPasswordValidation().map((check, index) => (
-                      <div key={index} className="flex items-center text-xs">
-                        {check.valid ? (
-                          <CheckCircle className="w-3 h-3 text-green-500 mr-2" />
-                        ) : (
-                          <XCircle className="w-3 h-3 text-red-500 mr-2" />
-                        )}
-                        <span className={check.valid ? 'text-green-600' : 'text-red-600'}>
-                          {check.label}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                
-                {errors.password && (
-                  <p className="text-xs text-red-500 mt-1">{errors.password.message}</p>
-                )}
-              </div>
+        {/* Confirmation */}
+        <div>
+          <label className="mb-1.5 block type-footnote font-medium" htmlFor="confirmPassword">
+            Confirmer le mot de passe
+          </label>
+          <div className="relative">
+            <Input
+              id="confirmPassword"
+              type={showConfirmPassword ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder="Confirmer le mot de passe"
+              aria-invalid={errors.confirmPassword ? true : undefined}
+              aria-describedby={errors.confirmPassword ? 'confirm-password-error' : undefined}
+              {...register("confirmPassword")}
+              className="pr-11"
+              disabled={isSubmitting}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="absolute right-0.5 top-1/2 h-9 w-9 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+              tabIndex={-1}
+              aria-label={showConfirmPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+            >
+              {showConfirmPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+            </Button>
+          </div>
+          {errors.confirmPassword && (
+            <p id="confirm-password-error" className="mt-1.5 type-footnote text-destructive">
+              {errors.confirmPassword.message}
+            </p>
+          )}
+        </div>
 
-              {/* Confirm Password */}
-              <div>
-                <label className="block text-sm font-medium mb-1" htmlFor="confirmPassword">
-                  Confirmer le mot de passe
-                </label>
-                <div className="relative">
-                  <Input
-                    id="confirmPassword"
-                    type={showConfirmPassword ? "text" : "password"}
-                    placeholder="Confirmer le mot de passe"
-                    {...register("confirmPassword")}
-                    className="pl-10"
-                    disabled={isSubmitting}
-                  />
-                  <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="absolute right-0 top-0 h-full px-3"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    tabIndex={-1}
-                  >
-                    {showConfirmPassword ? (
-                      <EyeOff className="h-4 w-4 text-muted-foreground" />
-                    ) : (
-                      <Eye className="h-4 w-4 text-muted-foreground" />
-                    )}
-                  </Button>
-                </div>
-                {errors.confirmPassword && (
-                  <p className="text-xs text-red-500 mt-1">{errors.confirmPassword.message}</p>
-                )}
-              </div>
-
-              <Button
-                type="submit"
-                className="w-full bg-blue-600 hover:bg-blue-700"
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? 'Réinitialisation en cours...' : 'Réinitialiser le mot de passe'}
-              </Button>
-            </form>
-          </CardContent>
-          <CardFooter className="flex justify-center">
-            <Link href="/dashboard/login" className="text-sm text-blue-600 hover:underline">
-              Retour à la connexion
-            </Link>
-          </CardFooter>
-        </Card>
-      </motion.div>
-    </div>
+        <Button type="submit" size="lg" className="mt-2 w-full" disabled={isSubmitting}>
+          {isSubmitting ? 'Réinitialisation…' : 'Réinitialiser le mot de passe'}
+        </Button>
+      </form>
+    </AuthFrame>
   );
 }

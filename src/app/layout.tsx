@@ -1,16 +1,18 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from 'next/font/google'
 import { ThemeProvider } from "@/providers/theme_provider";
 import { Toaster } from "sonner";
 import { Analytics } from "@vercel/analytics/next"
 import { headers } from "next/headers";
 
-import "../styles/globals.css";
 import "@radix-ui/themes/styles.css";
+import "../styles/globals.css";
 import { Theme } from "@radix-ui/themes";
 import Script from "next/script";
+import { MotionProvider } from "@/components/ui/motion";
 
-const inter = Inter({ subsets: ['latin'] });
+// Police de secours : sur les appareils Apple, la police système (SF Pro) est utilisée en priorité.
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://charbelsnn.com'),
@@ -26,11 +28,14 @@ export const metadata: Metadata = {
     address: false,
     telephone: false,
   },
+};
 
-  other: {
-    'theme-color': '#0ea5e9',
-    'color-scheme': 'light dark',
-  },
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#fbfbfd' },
+    { media: '(prefers-color-scheme: dark)', color: '#000000' },
+  ],
+  colorScheme: 'light dark',
 };
 
 export default async function RootLayout({ children }: { readonly children: React.ReactNode }) {
@@ -38,18 +43,20 @@ export default async function RootLayout({ children }: { readonly children: Reac
   const locale = headersList.get('X-NEXT-INTL-LOCALE') ?? 'en';
 
   return (
-    <html lang={locale} suppressHydrationWarning>
-      <body className={inter.className}>
+    <html lang={locale} suppressHydrationWarning className={inter.variable}>
+      <body>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
           enableSystem
           disableTransitionOnChange
         >
-          <Theme className="dark:bg-slate-950 bg-slate-50">
-            {children}
+          <Theme accentColor="blue" grayColor="gray" radius="large" scaling="100%" className="bg-background">
+            <MotionProvider>
+              {children}
+            </MotionProvider>
             <Analytics />
-            <Toaster richColors position="top-right" />
+            <Toaster position="top-center" closeButton duration={4000} />
           </Theme>
         </ThemeProvider>
         <Script

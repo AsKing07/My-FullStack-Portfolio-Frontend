@@ -3,18 +3,15 @@ import { Link } from "@/i18n/navigation";
 import Image from "next/image";
 import {
   ArrowRight,
+  ChevronRight,
   GraduationCap,
   Briefcase,
   BookOpen,
   WorkflowIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button_component";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card_component";
+import { Card } from "@/components/ui/card_component";
+import { Reveal } from "@/components/ui/motion";
 import { Badge } from "@/components/ui/badge_component";
 import { ResumeDownloadButton } from "@/components/ui/resume_download_button";
 import { ErrorRetryCard } from "@/components/ui/error_retry_card";
@@ -23,7 +20,7 @@ import { EducationService } from "@/services/education.service";
 import { ProjectsService } from "@/services/projects.service";
 import { UserService } from "@/services/user.service";
 import { BlogService } from "@/services/blog.service";
-import { formatDate, pickLocalized } from "@/lib/utils";
+import { formatDate, formatDateShort, pickLocalized } from "@/lib/utils";
 import { PersonSchema, WebsiteSchema } from "@/components/seo/StructuredData";
 import { Experience } from "@/types/Experience/Experience";
 import { Education } from "@/types/Education/Education";
@@ -44,6 +41,51 @@ function getTechArray(technologies: string | string[] | undefined): string[] {
     return technologies.split(",");
   }
   return [];
+}
+
+/** En-tête de section : petit libellé, grand titre, sous-titre, lien « Voir tout » aligné à droite. */
+function SectionHeader({
+  eyebrow,
+  title,
+  subtitle,
+  href,
+  linkLabel,
+}: {
+  eyebrow: React.ReactNode;
+  title: string;
+  subtitle: string;
+  href: string;
+  linkLabel: string;
+}) {
+  return (
+    <Reveal className="mb-10 flex flex-col gap-4 sm:mb-12 md:flex-row md:items-end md:justify-between">
+      <div className="max-w-2xl">
+        <span className="mb-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
+          {eyebrow}
+        </span>
+        <h2 className="type-title1 text-foreground">{title}</h2>
+        <p className="type-lead mt-3 text-muted-foreground">{subtitle}</p>
+      </div>
+      <Link href={href} className="link-chevron type-callout shrink-0">
+        {linkLabel}
+        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+      </Link>
+    </Reveal>
+  );
+}
+
+function CardSkeleton() {
+  return (
+    <div className="surface-card h-56 space-y-4 p-6" aria-hidden="true">
+      <div className="skeleton h-3 w-1/3" />
+      <div className="skeleton h-5 w-4/5" />
+      <div className="space-y-2 pt-2">
+        <div className="skeleton h-3" />
+        <div className="skeleton h-3 w-5/6" />
+        <div className="skeleton h-3 w-2/3" />
+      </div>
+    </div>
+  );
 }
 
 export default async function HomePage({ params }: HomePageProps) {
@@ -85,540 +127,294 @@ export default async function HomePage({ params }: HomePageProps) {
     );
   }
 
+  const sectionItems = <T,>(items: T[] | undefined, count: number): (T | null)[] =>
+    Array.isArray(items) && items.length > 0 ? items.slice(0, count) : Array.from({ length: count }, () => null);
+
   return (
     <>
-      <div className="flex flex-col w-full">
-        {/* Hero Section with enhanced animations */}
-        <section className="relative isolate overflow-hidden bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-950 py-24 sm:py-32">
-          {/* Background decorative elements */}
-          <div className="absolute inset-0 -z-10 overflow-hidden">
-            <svg
-              className="absolute left-[max(50%,25rem)] top-0 h-[64rem] w-[128rem] -translate-x-1/2 stroke-gray-200 dark:stroke-gray-800 [mask-image:radial-gradient(64rem_64rem_at_top,white,transparent)]"
-              aria-hidden="true"
-            >
-              <defs>
-                <pattern
-                  id="e813992c-7d03-4cc4-a2bd-151760b470a0"
-                  width={200}
-                  height={200}
-                  x="50%"
-                  y={-1}
-                  patternUnits="userSpaceOnUse"
-                >
-                  <path d="M100 200V.5M.5 .5H200" fill="none" />
-                </pattern>
-              </defs>
-              <rect
-                width="100%"
-                height="100%"
-                strokeWidth={0}
-                fill="url(#e813992c-7d03-4cc4-a2bd-151760b470a0)"
-              />
-            </svg>
-          </div>
-
-          <div className="container mx-auto px-4 flex flex-col md:flex-row items-center gap-10">
-            <div className="flex-1 space-y-8 animate-in slide-in-from-left duration-1000">
-              {/* Animated greeting */}
-              <div className="space-y-2">
-                <p className="text-lg text-blue-600 dark:text-blue-400 font-medium tracking-wide">
-                  {t('hero.greeting')}
-                </p>
-                <h1 className="text-5xl md:text-7xl font-black tracking-tight bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent animate-gradient bg-300% leading-tight">
-                  {user?.name || "Charbel SONON"}
-                </h1>
-                <div className="text-2xl md:text-3xl font-bold text-gray-700 dark:text-gray-300">
-                  <span className="typing-animation">{t('hero.role')}</span>
-                </div>
+      <div className="flex w-full flex-col">
+        {/* Accueil : une idée par écran, beaucoup d'air, une seule action principale */}
+        <section className="relative overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[36rem] bg-[radial-gradient(60%_50%_at_50%_0%,color-mix(in_srgb,var(--primary)_9%,transparent),transparent)]"
+          />
+          <div className="container flex flex-col items-center pb-20 pt-16 text-center sm:pb-28 sm:pt-24">
+            <Reveal immediate>
+              <div className="relative mx-auto mb-8 h-28 w-28 overflow-hidden rounded-full bg-muted shadow-[var(--shadow-raised)] ring-1 ring-hairline sm:h-32 sm:w-32">
+                {user?.avatarUrl ? (
+                  <Image
+                    src={user.avatarUrl}
+                    alt={t('hero.profileAlt')}
+                    className="h-full w-full object-cover"
+                    width={256}
+                    height={256}
+                    priority
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center type-title2 text-muted-foreground">
+                    {(user?.name || "Charbel SONON").split(" ").map((part) => part[0]).join("").slice(0, 2)}
+                  </div>
+                )}
               </div>
+            </Reveal>
 
-              <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl leading-relaxed">
+            <Reveal immediate delay={0.05}>
+              <p className="type-eyebrow mb-3">{t('hero.greeting')}</p>
+              <h1 className="type-display text-foreground">{user?.name || "Charbel SONON"}</h1>
+              <p className="type-title2 mt-3 font-semibold text-muted-foreground">{t('hero.role')}</p>
+            </Reveal>
+
+            <Reveal immediate delay={0.1} className="mt-6 max-w-2xl">
+              <p className="type-lead text-muted-foreground">
                 {pickLocalized(user?.bio, user?.bioFr, locale) || t('hero.bioFallback')}
               </p>
+            </Reveal>
 
-              <div className="flex flex-col sm:flex-row gap-4 pt-4">
-                <Button
-                  asChild
-                  size="lg"
-                  className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-xl hover:shadow-2xl transform hover:-translate-y-1 transition-all duration-300"
-                >
-                  <Link href="/about">
-                    <span className="flex items-center gap-2">
-                      {t('hero.discoverStory')}
-                      <ArrowRight className="w-5 h-5" />
-                    </span>
-                  </Link>
-                </Button>
-                <ResumeDownloadButton
-                  resumeUrl={user?.resumeUrl}
-                  resumeUrlFr={user?.resumeUrlFr}
-                  name={user?.name}
-                  label={t('hero.downloadResume')}
-                  toastMessages={{ downloading: t('hero.downloadToast'), success: t('hero.downloadSuccess') }}
-                  size="lg"
-                  variant="outline"
-                  className="border-2 border-purple-200 hover:border-purple-400 hover:bg-purple-50 dark:border-purple-800 dark:hover:bg-purple-900 transform hover:-translate-y-1 transition-all duration-300 shadow-lg"
-                />
-              </div>
+            <Reveal immediate delay={0.15} className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+              <Button asChild size="lg">
+                <Link href="/about">
+                  {t('hero.discoverStory')}
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              </Button>
+              <ResumeDownloadButton
+                resumeUrl={user?.resumeUrl}
+                resumeUrlFr={user?.resumeUrlFr}
+                name={user?.name}
+                label={t('hero.downloadResume')}
+                toastMessages={{ downloading: t('hero.downloadToast'), success: t('hero.downloadSuccess') }}
+                size="lg"
+                variant="secondary"
+              />
+            </Reveal>
 
-              {/* Social indicators or stats */}
-              <div className="flex items-center gap-6 pt-6 text-sm text-gray-600 dark:text-gray-400">
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                  <span>{t('hero.availableForOpportunities')}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex-1 flex justify-center animate-in slide-in-from-right duration-1000 delay-300">
-              <div className="relative group">
-                <div className="aspect-square w-72 sm:w-80 relative overflow-hidden rounded-3xl shadow-2xl ring-4 ring-white dark:ring-gray-800 transform hover:scale-105 transition-all duration-500">
-                  {user?.avatarUrl ? (
-                    <Image
-                      src={user.avatarUrl}
-                      alt={t('hero.profileAlt')}
-                      className="object-cover w-full h-full"
-                      width={320}
-                      height={320}
-                      priority
-                    />
-                  ) : (
-                    <div className="text-8xl flex items-center justify-center w-full h-full bg-gradient-to-br from-blue-500 to-purple-600 text-white">
-                      👨‍💻
-                    </div>
-                  )}
-                </div>
-                {/* Floating elements */}
-                <div className="absolute -top-4 -right-4 w-8 h-8 bg-yellow-400 rounded-full animate-bounce delay-1000"></div>
-                <div className="absolute -bottom-4 -left-4 w-6 h-6 bg-pink-400 rounded-full animate-bounce delay-500"></div>
-                <div className="absolute top-1/2 -right-8 w-4 h-4 bg-blue-400 rounded-full animate-pulse"></div>
-              </div>
-            </div>
+            <Reveal immediate delay={0.2} className="mt-10">
+              <p className="inline-flex items-center gap-2 rounded-full bg-success/10 px-3.5 py-1.5 type-footnote font-medium text-success">
+                <span className="relative flex h-2 w-2" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-50 [animation-duration:2.4s]" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
+                </span>
+                {t('hero.availableForOpportunities')}
+              </p>
+            </Reveal>
           </div>
         </section>
 
-        {/* Experience Section with modern cards */}
-        <section className="py-20 bg-gradient-to-br from-slate-50 to-blue-50 dark:from-slate-900 dark:to-slate-800">
-          <div className="container mx-auto px-4">
-            <div className="text-center mb-16">
-              <div className="inline-flex items-center justify-center p-2 bg-blue-100 dark:bg-blue-900 rounded-full mb-4">
-                <Briefcase className="w-8 h-8 text-blue-600 dark:text-blue-400" />
-              </div>
-              <h2 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-gray-900 to-gray-600 dark:from-gray-100 dark:to-gray-400 bg-clip-text text-transparent">
-                {t('experience.title')}
-              </h2>
-              <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-                {t('experience.subtitle')}
-              </p>
-            </div>
-
-            <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3 mb-12">
-              {(Array.isArray(experiences) && experiences.length === 0
-                ? [null, null, null]
-                : Array.isArray(experiences)
-                ? experiences.slice(0, 3)
-                : [null, null, null]
-              ).map((exp, i) =>
+        {/* Expérience */}
+        <section className="surface-grouped py-20 sm:py-24">
+          <div className="container">
+            <SectionHeader
+              eyebrow={<Briefcase className="h-4 w-4" aria-hidden="true" />}
+              title={t('experience.title')}
+              subtitle={t('experience.subtitle')}
+              href="/experience"
+              linkLabel={t('experience.viewAll')}
+            />
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {sectionItems(experiences, 3).map((exp, i) =>
                 exp ? (
-                  <Card
-                    key={exp.id}
-                    className="group hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border-0 shadow-lg bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm"
-                  >
-                    <CardHeader className="pb-3">
-                      <CardTitle className="group-hover:text-blue-600 transition-colors duration-300">
+                  <Reveal key={exp.id} delay={i * 0.06} className="h-full">
+                    <Card className="flex h-full flex-col p-6">
+                      <p className="type-footnote text-tertiary-foreground tabular-nums">
+                        {exp.startDate ? formatDateShort(exp.startDate, locale) : exp.startDate} – {exp.current || !exp.endDate ? t('experience.present') : formatDateShort(exp.endDate, locale)}
+                      </p>
+                      <h3 className="type-title3 mt-3 text-foreground">
                         {pickLocalized(exp.title, exp.titleFr, locale)}
-                      </CardTitle>
-                      <div className="text-blue-600 dark:text-blue-400 font-semibold text-sm">
+                      </h3>
+                      <p className="type-callout mt-1 text-muted-foreground">
                         {exp.company}
-                      </div>
-                      <div className="text-gray-500 dark:text-gray-400 text-sm">
-                        📍 {exp.location}
-                      </div>
-                    </CardHeader>
-                    <CardContent className="pt-0">
-                      <div className="text-xs text-gray-500 dark:text-gray-400 mb-3 font-mono bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">
-                        {exp.startDate
-                          ? formatDate(exp.startDate)
-                          : exp.startDate}{" "}
-                        →{" "}
-                        {   exp.current || !exp.endDate ? t('experience.present') : formatDate(exp.endDate)}
-                      </div>
-                      <div className="line-clamp-3 text-gray-700 dark:text-gray-300">
+                        {exp.location ? <span className="text-tertiary-foreground"> · {exp.location}</span> : null}
+                      </p>
+                      <p className="type-callout mt-4 line-clamp-3 text-muted-foreground">
                         {pickLocalized(exp.description, exp.descriptionFr, locale)}
-                      </div>
-                    </CardContent>
-                  </Card>
+                      </p>
+                    </Card>
+                  </Reveal>
                 ) : (
-                  <Card key={`exp-skeleton-${i}`} className="h-48">
-                    <div className="p-6 space-y-4">
-                      <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded animate-pulse"></div>
-                      <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded animate-pulse w-2/3"></div>
-                      <div className="space-y-2">
-                        <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded animate-pulse"></div>
-                        <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded animate-pulse w-5/6"></div>
-                      </div>
-                    </div>
-                  </Card>
+                  <CardSkeleton key={`exp-skeleton-${i}`} />
                 )
               )}
-            </div>
-
-            <div className="text-center">
-              <Button
-                variant="outline"
-                asChild
-                size="lg"
-                className="border-2 border-blue-200 hover:border-blue-400 hover:bg-blue-50 dark:border-blue-800 dark:hover:bg-blue-900 transform hover:-translate-y-1 transition-all duration-300"
-              >
-                <Link href="/experience">
-                  {t('experience.viewAll')}
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Link>
-              </Button>
             </div>
           </div>
         </section>
 
-        {/* Education Section with enhanced design */}
-        <section className="py-20">
-          <div className="container mx-auto px-4">
-            <div className="text-center mb-16">
-              <div className="inline-flex items-center justify-center p-2 bg-purple-100 dark:bg-purple-900 rounded-full mb-4">
-                <GraduationCap className="w-8 h-8 text-purple-600 dark:text-purple-400" />
-              </div>
-              <h2 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-                {t('education.title')}
-              </h2>
-              <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-                {t('education.subtitle')}
-              </p>
-            </div>
-
-            <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3 mb-12">
-              {(Array.isArray(educations) && educations.length === 0
-                ? [null, null, null]
-                : Array.isArray(educations)
-                ? educations.slice(0, 3)
-                : [null, null, null]
-              ).map((edu, i) =>
+        {/* Formation */}
+        <section className="py-20 sm:py-24">
+          <div className="container">
+            <SectionHeader
+              eyebrow={<GraduationCap className="h-4 w-4" aria-hidden="true" />}
+              title={t('education.title')}
+              subtitle={t('education.subtitle')}
+              href="/education"
+              linkLabel={t('education.viewAll')}
+            />
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {sectionItems(educations, 3).map((edu, i) =>
                 edu ? (
-                  <Card
-                    key={edu.id}
-                    className="group hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border-0 shadow-lg bg-gradient-to-br from-white to-purple-50 dark:from-slate-800 dark:to-purple-900/30"
-                  >
-                    <CardHeader className="pb-3">
-                      <CardTitle className="group-hover:text-purple-600 transition-colors duration-300">
+                  <Reveal key={edu.id} delay={i * 0.06} className="h-full">
+                    <Card className="flex h-full flex-col p-6">
+                      <p className="type-footnote text-tertiary-foreground tabular-nums">
+                        {edu.startDate ? formatDateShort(edu.startDate, locale) : edu.startDate} – {edu.endDate ? formatDateShort(edu.endDate, locale) : t('education.present')}
+                      </p>
+                      <h3 className="type-title3 mt-3 text-foreground">
                         {pickLocalized(edu.degree, edu.degreeFr, locale)}
-                      </CardTitle>
-                      <div className="text-purple-600 dark:text-purple-400 font-semibold text-sm">
-                        🎓 {edu.school}
-                      </div>
-                    </CardHeader>
-                    <CardContent className="pt-0">
-                      <div className="text-xs text-gray-500 dark:text-gray-400 mb-3 font-mono bg-purple-100 dark:bg-purple-800/30 px-2 py-1 rounded">
-                        {edu.startDate
-                          ? formatDate(edu.startDate)
-                          : edu.startDate}{" "}
-                        →{" "}
-                        {edu.endDate
-                          ? formatDate(edu.endDate)
-                          : edu.endDate ?? t('education.present')}
-                      </div>
-                      <div className="line-clamp-3 text-gray-700 dark:text-gray-300">
+                      </h3>
+                      <p className="type-callout mt-1 text-muted-foreground">{edu.school}</p>
+                      <p className="type-callout mt-4 line-clamp-3 text-muted-foreground">
                         {pickLocalized(edu.description, edu.descriptionFr, locale)}
-                      </div>
-                    </CardContent>
-                  </Card>
+                      </p>
+                    </Card>
+                  </Reveal>
                 ) : (
-                  <Card key={`edu-skeleton-${i}`} className="h-48">
-                    <div className="p-6 space-y-4">
-                      <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded animate-pulse"></div>
-                      <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded animate-pulse w-2/3"></div>
-                      <div className="space-y-2">
-                        <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded animate-pulse"></div>
-                        <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded animate-pulse w-5/6"></div>
-                      </div>
-                    </div>
-                  </Card>
+                  <CardSkeleton key={`edu-skeleton-${i}`} />
                 )
               )}
-            </div>
-
-            <div className="text-center">
-              <Button
-                variant="outline"
-                asChild
-                size="lg"
-                className="border-2 border-purple-200 hover:border-purple-400 hover:bg-purple-50 dark:border-purple-800 dark:hover:bg-purple-900 transform hover:-translate-y-1 transition-all duration-300"
-              >
-                <Link href="/education">
-                  {t('education.viewAll')}
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Link>
-              </Button>
             </div>
           </div>
         </section>
 
-        {/* Projects Section with modern design */}
-        <section className="py-20 bg-gradient-to-br from-yellow-50 to-orange-50 dark:from-slate-800 dark:to-orange-950/30">
-          <div className="container mx-auto px-4">
-            <div className="text-center mb-16">
-              <div className="inline-flex items-center justify-center p-2 bg-gradient-to-r from-yellow-100 to-orange-100 dark:from-yellow-900/50 dark:to-orange-900/50 rounded-full mb-4">
-                <WorkflowIcon className="w-8 h-8 text-orange-600 dark:text-orange-400" />
-              </div>
-              <h2 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent">
-                {t('projects.title')}
-              </h2>
-              <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-                {t('projects.subtitle')}
-              </p>
-            </div>
-
-            <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3 mb-12">
-              {(Array.isArray(projects) && projects.length === 0
-                ? [null, null, null]
-                : Array.isArray(projects)
-                ? projects.slice(0, 3)
-                : [null, null, null]
-              ).map((proj, i) =>
-                proj ? (
-                  <Card
-                    key={proj.id}
-                    className="group hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border-0 shadow-lg bg-gradient-to-br from-white to-orange-50 dark:from-slate-800 dark:to-orange-900/20 overflow-hidden"
-                  >
-                    <CardHeader className="pb-3">
-                      <CardTitle className="group-hover:text-orange-600 transition-colors duration-300 flex items-start justify-between">
-                        <span className="line-clamp-2">{pickLocalized(proj.title, proj.titleFr, locale)}</span>
-                        <div className="ml-2 p-1 rounded-full bg-orange-100 dark:bg-orange-900/50 group-hover:scale-110 transition-transform">
-                          <WorkflowIcon className="w-4 h-4 text-orange-600" />
+        {/* Projets */}
+        <section className="surface-grouped py-20 sm:py-24">
+          <div className="container">
+            <SectionHeader
+              eyebrow={<WorkflowIcon className="h-4 w-4" aria-hidden="true" />}
+              title={t('projects.title')}
+              subtitle={t('projects.subtitle')}
+              href="/projects"
+              linkLabel={t('projects.viewAll')}
+            />
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {sectionItems(projects, 3).map((proj, i) => {
+                if (!proj) return <CardSkeleton key={`proj-skeleton-${i}`} />;
+                const techs = getTechArray(proj.technologies);
+                return (
+                  <Reveal key={proj.id} delay={i * 0.06} className="h-full">
+                    <Link
+                      href={`/projects/${proj.slug}`}
+                      className="group surface-card surface-interactive flex h-full flex-col overflow-hidden"
+                    >
+                      {proj.image ? (
+                        <div className="relative aspect-[16/10] overflow-hidden bg-muted">
+                          <Image
+                            src={proj.image}
+                            alt=""
+                            fill
+                            sizes="(min-width: 1024px) 360px, (min-width: 768px) 50vw, 100vw"
+                            className="object-cover transition-transform duration-700 ease-[var(--ease-out-quint)] group-hover:scale-[1.03]"
+                          />
                         </div>
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="pt-0 space-y-4">
-                      <div className="flex flex-wrap gap-2">
-                        {getTechArray(proj.technologies)
-                          .slice(0, 3)
-                          .map((tech: string, techIndex: number) => (
-                            <Badge
-                              key={`${proj.id}-tech-${techIndex}`}
-                              variant="secondary"
-                              className="text-xs bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-800"
-                            >
+                      ) : null}
+                      <div className="flex flex-1 flex-col p-6">
+                        <h3 className="type-title3 line-clamp-2 text-foreground">
+                          {pickLocalized(proj.title, proj.titleFr, locale)}
+                        </h3>
+                        <p className="type-callout mt-2 line-clamp-3 text-muted-foreground">
+                          {pickLocalized(proj.description, proj.descriptionFr, locale)}
+                        </p>
+                        <div className="mt-4 flex flex-wrap gap-1.5">
+                          {techs.slice(0, 3).map((tech, techIndex) => (
+                            <Badge key={`${proj.id}-tech-${techIndex}`} variant="secondary">
                               {tech.trim()}
                             </Badge>
                           ))}
-                        {getTechArray(proj.technologies).length > 3 && (
-                          <Badge variant="outline" className="text-xs">
-                            {t('projects.moreTech', { count: getTechArray(proj.technologies).length - 3 })}
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="line-clamp-3 text-gray-700 dark:text-gray-300">
-                        {pickLocalized(proj.description, proj.descriptionFr, locale)}
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        asChild
-                        className="group-hover:bg-orange-100 dark:group-hover:bg-orange-900/30 w-full justify-start p-0 h-auto text-orange-600 dark:text-orange-400"
-                      >
-                        <Link href={`/projects/${proj.slug}`}>
-                          <span className="flex items-center gap-2 py-2">
-                            {t('projects.exploreProject')}
-                            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                          </span>
-                        </Link>
-                      </Button>
-                    </CardContent>
-                  </Card>
-                ) : (
-                  <Card key={`proj-skeleton-${i}`} className="h-64">
-                    <div className="p-6 space-y-4">
-                      <div className="flex justify-between items-start">
-                        <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded animate-pulse flex-1"></div>
-                        <div className="w-8 h-8 bg-slate-200 dark:bg-slate-700 rounded-full animate-pulse ml-2"></div>
-                      </div>
-                      <div className="flex gap-2">
-                        <div className="h-6 w-16 bg-slate-200 dark:bg-slate-700 rounded animate-pulse"></div>
-                        <div className="h-6 w-20 bg-slate-200 dark:bg-slate-700 rounded animate-pulse"></div>
-                      </div>
-                      <div className="space-y-2">
-                        <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded animate-pulse"></div>
-                        <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded animate-pulse w-4/5"></div>
-                        <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded animate-pulse w-2/3"></div>
-                      </div>
-                    </div>
-                  </Card>
-                )
-              )}
-            </div>
-
-            <div className="text-center">
-              <Button
-                asChild
-                size="lg"
-                className="bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white shadow-xl hover:shadow-2xl transform hover:-translate-y-1 transition-all duration-300"
-              >
-                <Link href="/projects">
-                  {t('projects.viewAll')}
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Link>
-              </Button>
-            </div>
-          </div>
-        </section>
-
-        {/* Blog Section with elegant design */}
-        <section className="py-20">
-          <div className="container mx-auto px-4">
-            <div className="text-center mb-16">
-              <div className="inline-flex items-center justify-center p-2 bg-green-100 dark:bg-green-900 rounded-full mb-4">
-                <BookOpen className="w-8 h-8 text-green-600 dark:text-green-400" />
-              </div>
-              <h2 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-green-600 to-teal-600 bg-clip-text text-transparent">
-                {t('blog.title')}
-              </h2>
-              <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-                {t('blog.subtitle')}
-              </p>
-            </div>
-
-            <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-2 mb-12 max-w-4xl mx-auto">
-              {(() => {
-                if (Array.isArray(posts) && posts.length === 0) {
-                  return [null, null];
-                } else if (Array.isArray(posts)) {
-                  return posts.slice(0, 2);
-                } else {
-                  return [null, null];
-                }
-              })().map((post, i) =>
-                post ? (
-                  <Card
-                    key={post.id}
-                    className="group hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border-0 shadow-lg bg-gradient-to-br from-white to-green-50 dark:from-slate-800 dark:to-green-900/20 overflow-hidden"
-                  >
-                    <CardHeader className="pb-3">
-                      <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400 mb-2">
-                        <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                        <span className="font-medium">
-                          {t('blog.published', { date: formatDate(post.publishedAt) })}
+                          {techs.length > 3 && (
+                            <Badge variant="outline">{t('projects.moreTech', { count: techs.length - 3 })}</Badge>
+                          )}
+                        </div>
+                        <span className="link-chevron type-callout mt-auto pt-5">
+                          {t('projects.exploreProject')}
+                          <ChevronRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden="true" />
                         </span>
                       </div>
-                      <CardTitle className="group-hover:text-green-600 transition-colors duration-300 line-clamp-2">
-                        {pickLocalized(post.title, post.titleFr, locale)}
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="pt-0 space-y-4">
-                      <div className="line-clamp-3 text-gray-700 dark:text-gray-300">
-                        {pickLocalized(post.excerpt, post.excerptFr, locale)}
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        asChild
-                        className="group-hover:bg-green-100 dark:group-hover:bg-green-900/30 w-full justify-start p-0 h-auto text-green-600 dark:text-green-400"
-                      >
-                        <Link href={`/blog/${post.slug}`}>
-                          <span className="flex items-center gap-2 py-2">
-                            {t('blog.readArticle')}
-                            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                          </span>
-                        </Link>
-                      </Button>
-                    </CardContent>
-                  </Card>
-                ) : (
-                  <Card key={`blog-skeleton-${i}`} className="h-56">
-                    <div className="p-6 space-y-4">
-                      <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded animate-pulse w-1/3"></div>
-                      <div className="h-5 bg-slate-200 dark:bg-slate-700 rounded animate-pulse"></div>
-                      <div className="space-y-2">
-                        <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded animate-pulse"></div>
-                        <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded animate-pulse w-4/5"></div>
-                        <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded animate-pulse w-2/3"></div>
-                      </div>
-                    </div>
-                  </Card>
-                )
-              )}
-            </div>
-
-            <div className="text-center">
-              <Button
-                variant="outline"
-                asChild
-                size="lg"
-                className="border-2 border-green-200 hover:border-green-400 hover:bg-green-50 dark:border-green-800 dark:hover:bg-green-900 transform hover:-translate-y-1 transition-all duration-300"
-              >
-                <Link href="/blog">
-                  {t('blog.viewAll')}
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Link>
-              </Button>
+                    </Link>
+                  </Reveal>
+                );
+              })}
             </div>
           </div>
         </section>
 
-        {/* Call to Action Section with modern design */}
-        <section className="py-24 bg-gradient-to-br from-blue-900 via-purple-900 to-pink-900 relative overflow-hidden">
-          {/* Background decorations */}
-          <div className="absolute inset-0">
-            <div className="absolute top-0 left-1/4 w-72 h-72 bg-blue-500/10 rounded-full blur-3xl"></div>
-            <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl"></div>
-          </div>
-
-          <div className="container mx-auto px-4 text-center relative z-10">
-            <div className="max-w-4xl mx-auto space-y-8">
-              <h2 className="text-4xl md:text-6xl font-bold text-white mb-6 leading-tight">
-                {t('cta.titlePrefix')}{" "}
-                <span className="bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">{t('cta.titleHighlight')}</span> ?
-              </h2>
-              <p className="text-xl md:text-2xl text-blue-100 max-w-3xl mx-auto leading-relaxed">
-                {t('cta.subtitle')}
-              </p>
-
-              <div className="flex flex-col sm:flex-row gap-6 justify-center items-center pt-8">
-                <Button
-                  asChild
-                  size="lg"
-                  className="bg-white text-gray-900 hover:bg-gray-100 shadow-2xl hover:shadow-3xl transform hover:-translate-y-2 transition-all duration-300 px-8 py-4 text-lg font-semibold"
-                >
-                  <Link href="/contact">
-                    <span className="flex items-center gap-3">
-                      {t('cta.letsTalk')}
-                      <ArrowRight className="w-5 h-5" />
-                    </span>
-                  </Link>
-                </Button>
-
-                <div className="text-blue-200 text-sm">
-                  <span className="flex items-center gap-2">
-                    <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                    {t('cta.responseTime')}
-                  </span>
-                </div>
-              </div>
-
-              {/* Stats or highlights */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-16 max-w-3xl mx-auto">
-                <div className="text-center">
-                  <div className="text-3xl font-bold text-white mb-2">60+</div>
-                  <div className="text-blue-200 text-sm">
-                    {t('cta.statsProjects')}
-                  </div>
-                </div>
-                <div className="text-center">
-                  <div className="text-3xl font-bold text-white mb-2">15+</div>
-                  <div className="text-blue-200 text-sm">{t('cta.statsClients')}</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-3xl font-bold text-white mb-2">4+</div>
-                  <div className="text-blue-200 text-sm">{t('cta.statsExperience')}</div>
-                </div>
-              </div>
+        {/* Blog */}
+        <section className="py-20 sm:py-24">
+          <div className="container">
+            <SectionHeader
+              eyebrow={<BookOpen className="h-4 w-4" aria-hidden="true" />}
+              title={t('blog.title')}
+              subtitle={t('blog.subtitle')}
+              href="/blog"
+              linkLabel={t('blog.viewAll')}
+            />
+            <div className="grid gap-5 md:grid-cols-2">
+              {sectionItems(posts, 2).map((post, i) =>
+                post ? (
+                  <Reveal key={post.id} delay={i * 0.06} className="h-full">
+                    <Link
+                      href={`/blog/${post.slug}`}
+                      className="group surface-card surface-interactive flex h-full flex-col p-7"
+                    >
+                      <p className="type-footnote text-tertiary-foreground tabular-nums">
+                        {t('blog.published', { date: formatDate(post.publishedAt, undefined, locale) })}
+                      </p>
+                      <h3 className="type-title2 mt-3 line-clamp-2 text-foreground">
+                        {pickLocalized(post.title, post.titleFr, locale)}
+                      </h3>
+                      <p className="type-callout mt-3 line-clamp-3 text-muted-foreground">
+                        {pickLocalized(post.excerpt, post.excerptFr, locale)}
+                      </p>
+                      <span className="link-chevron type-callout mt-auto pt-6">
+                        {t('blog.readArticle')}
+                        <ChevronRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden="true" />
+                      </span>
+                    </Link>
+                  </Reveal>
+                ) : (
+                  <CardSkeleton key={`blog-skeleton-${i}`} />
+                )
+              )}
             </div>
+          </div>
+        </section>
+
+        {/* Appel à l'action : une tuile sombre, une seule action */}
+        <section className="pb-24 sm:pb-32">
+          <div className="container">
+            <Reveal>
+              <div className="relative overflow-hidden rounded-[2rem] bg-[#1d1d1f] px-6 py-16 text-center text-[#f5f5f7] sm:px-12 sm:py-20 dark:bg-[#161617] dark:ring-1 dark:ring-hairline">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_60%_at_50%_0%,rgb(41_151_255/0.22),transparent)]"
+                />
+                <div className="relative mx-auto max-w-2xl">
+                  <h2 className="type-title1">
+                    {t('cta.titlePrefix')} {t('cta.titleHighlight')} ?
+                  </h2>
+                  <p className="type-lead mx-auto mt-5 text-[#a1a1a6]">{t('cta.subtitle')}</p>
+                  <div className="mt-9 flex flex-col items-center gap-4">
+                    <Button asChild size="lg" className="bg-[#f5f5f7] text-[#1d1d1f] hover:bg-white">
+                      <Link href="/contact">
+                        {t('cta.letsTalk')}
+                        <ArrowRight aria-hidden="true" />
+                      </Link>
+                    </Button>
+                    <p className="type-footnote text-[#86868b]">{t('cta.responseTime')}</p>
+                  </div>
+
+                  <dl className="mt-14 grid grid-cols-3 gap-4 border-t border-white/10 pt-10">
+                    {[
+                      { value: "60+", label: t('cta.statsProjects') },
+                      { value: "15+", label: t('cta.statsClients') },
+                      { value: "4+", label: t('cta.statsExperience') },
+                    ].map((stat) => (
+                      <div key={stat.label} className="flex flex-col-reverse gap-1">
+                        <dt className="type-footnote text-[#86868b]">{stat.label}</dt>
+                        <dd className="type-title1 tabular-nums">{stat.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              </div>
+            </Reveal>
           </div>
         </section>
       </div>
