@@ -6,21 +6,17 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useContacts } from '@/hooks/useContact';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card_component';
 import { Button } from '@/components/ui/button_component';
 import { Badge } from '@/components/ui/badge_component';
 import { TextArea } from '@radix-ui/themes';
-import { 
-  ArrowLeft, 
-  Send, 
-  Mail, 
-  Phone, 
-  Building, 
-  Globe, 
-  Calendar,
-  MailOpen,
-  CheckCircle,
-  Clock
+import {
+  ArrowLeft,
+  Building2,
+  Globe,
+  Info,
+  Phone,
+  Reply,
+  Send,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatDate } from '@/lib/utils';
@@ -97,13 +93,13 @@ export default function ContactDetailPage() {
   const getStatusBadge = (status: ContactStatus) => {
     switch (status) {
       case ContactStatus.UNREAD:
-        return <Badge variant="destructive" className="flex items-center gap-1"><Mail className="w-3 h-3" />Non lu</Badge>;
+        return <Badge variant="default">Non lu</Badge>;
       case ContactStatus.READ:
-        return <Badge variant="secondary" className="flex items-center gap-1"><MailOpen className="w-3 h-3" />Lu</Badge>;
+        return <Badge variant="secondary">Lu</Badge>;
       case ContactStatus.REPLIED:
-        return <Badge variant="default" className="flex items-center gap-1"><CheckCircle className="w-3 h-3" />Répondu</Badge>;
+        return <Badge variant="success">Répondu</Badge>;
       case ContactStatus.ARCHIVED:
-        return <Badge variant="outline" className="flex items-center gap-1"><Clock className="w-3 h-3" />Archivé</Badge>;
+        return <Badge variant="outline">Archivé</Badge>;
       default:
         return <Badge variant="secondary">Inconnu</Badge>;
     }
@@ -111,7 +107,7 @@ export default function ContactDetailPage() {
 
   if (loadingContact) {
     return (
-      <div className="flex-1 flex flex-col justify-center items-center min-h-full w-full">
+      <div className="flex min-h-[50vh] w-full flex-1 flex-col items-center justify-center">
         <LoadingSpinner />
       </div>
     );
@@ -119,189 +115,186 @@ export default function ContactDetailPage() {
 
   if (!contact) {
     return (
-      <div className="text-center py-8">
-        <p className="text-red-500">Message introuvable</p>
+      <div className="surface-card mx-auto max-w-3xl px-6 py-16 text-center">
+        <h1 className="type-headline">Message introuvable</h1>
+        <p className="mt-1 type-callout text-muted-foreground">Ce message a peut-être été supprimé.</p>
+        <Button variant="secondary" className="mt-5" onClick={() => router.push('/dashboard/contact')}>
+          Retour aux messages
+        </Button>
       </div>
     );
   }
 
-  return (
-    <div className="space-y-6 max-w-4xl mx-auto py-8">
-      <div className="flex items-center gap-2 mb-4">
-        <Button variant="ghost" onClick={() => router.push('/dashboard/contact')}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Retour aux messages
-        </Button>
-        <h2 className="text-2xl font-bold tracking-tight">Détail du message</h2>
-      </div>
+  const replyError = form.formState.errors.reply;
 
-      {/* Informations du contact */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center gap-2">
-              <Mail className="w-5 h-5" />
-              Message de {contact.name}
-            </CardTitle>
+  return (
+    <div className="mx-auto max-w-3xl space-y-5">
+      <Button
+        variant="ghost"
+        size="sm"
+        className="-ml-2 text-primary hover:text-primary"
+        onClick={() => router.push('/dashboard/contact')}
+      >
+        <ArrowLeft aria-hidden="true" />
+        Messages
+      </Button>
+
+      {/* Volet de lecture */}
+      <article className="surface-card overflow-hidden">
+        <header className="border-b border-hairline px-6 pb-5 pt-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <h1 className="min-w-0 type-title2 break-words">
+              {contact.subject || `Message de ${contact.name}`}
+            </h1>
             {getStatusBadge(contact.status)}
           </div>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-4">
-              <div className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-muted-foreground" />
-                <span className="font-medium">Email:</span>
-                <a href={`mailto:${contact.email}`} className="text-blue-600 hover:underline">
-                  {contact.email}
-                </a>
-              </div>
-              
-              {contact.phone && (
-                <div className="flex items-center gap-2">
-                  <Phone className="w-4 h-4 text-muted-foreground" />
-                  <span className="font-medium">Téléphone:</span>
-                  <a href={`tel:${contact.phone}`} className="text-blue-600 hover:underline">
-                    {contact.phone}
-                  </a>
-                </div>
-              )}
-              
-              {contact.company && (
-                <div className="flex items-center gap-2">
-                  <Building className="w-4 h-4 text-muted-foreground" />
-                  <span className="font-medium">Entreprise:</span>
-                  <span>{contact.company}</span>
-                </div>
-              )}
-              
-              {contact.website && (
-                <div className="flex items-center gap-2">
-                  <Globe className="w-4 h-4 text-muted-foreground" />
-                  <span className="font-medium">Site web:</span>
-                  <a 
-                    href={contact.website} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="text-blue-600 hover:underline"
-                  >
-                    {contact.website}
-                  </a>
-                </div>
-              )}
-            </div>
-            
-            <div className="space-y-4">
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-muted-foreground" />
-                <span className="font-medium">Reçu le:</span>
-                <span>{formatDate(contact.createdAt)}</span>
-              </div>
-              
-              {contact.subject && (
-                <div>
-                  <span className="font-medium">Sujet:</span>
-                  <p className="mt-1">{contact.subject}</p>
-                </div>
-              )}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
 
-      {/* Message */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Message</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="bg-slate-50 dark:bg-slate-900 rounded-lg p-4">
-            <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed">
-              {contact.message}
-            </pre>
+          <div className="mt-5 flex items-start gap-3">
+            <span
+              aria-hidden="true"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary type-headline text-secondary-foreground"
+            >
+              {contact.name?.charAt(0)?.toUpperCase()}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+                <p className="truncate type-headline">{contact.name}</p>
+                <time
+                  dateTime={new Date(contact.createdAt).toISOString()}
+                  className="shrink-0 type-footnote text-tertiary-foreground tabular-nums"
+                >
+                  {formatDate(contact.createdAt, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }, 'fr')}
+                </time>
+              </div>
+              <a
+                href={`mailto:${contact.email}`}
+                className="block truncate type-callout text-primary hover:underline underline-offset-2"
+              >
+                {contact.email}
+              </a>
+
+              {(contact.phone || contact.company || contact.website) && (
+                <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 type-footnote text-muted-foreground">
+                  {contact.phone && (
+                    <li className="flex items-center gap-1.5">
+                      <Phone className="h-3.5 w-3.5 text-tertiary-foreground" aria-hidden="true" />
+                      <span className="sr-only">Téléphone : </span>
+                      <a href={`tel:${contact.phone}`} className="hover:text-foreground hover:underline underline-offset-2 tabular-nums">
+                        {contact.phone}
+                      </a>
+                    </li>
+                  )}
+                  {contact.company && (
+                    <li className="flex items-center gap-1.5">
+                      <Building2 className="h-3.5 w-3.5 text-tertiary-foreground" aria-hidden="true" />
+                      <span className="sr-only">Entreprise : </span>
+                      {contact.company}
+                    </li>
+                  )}
+                  {contact.website && (
+                    <li className="flex min-w-0 items-center gap-1.5">
+                      <Globe className="h-3.5 w-3.5 shrink-0 text-tertiary-foreground" aria-hidden="true" />
+                      <span className="sr-only">Site web : </span>
+                      <a
+                        href={contact.website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="truncate text-primary hover:underline underline-offset-2"
+                      >
+                        {contact.website}
+                      </a>
+                    </li>
+                  )}
+                </ul>
+              )}
+            </div>
           </div>
-        </CardContent>
-      </Card>
+        </header>
+
+        <div className="whitespace-pre-wrap break-words px-6 py-6 type-body">
+          {contact.message}
+        </div>
+
+        <footer className="flex flex-wrap justify-end gap-2 border-t border-hairline px-6 py-4">
+          <Button variant="secondary" onClick={() => router.push('/dashboard/contact')}>
+            Fermer
+          </Button>
+          <Button variant="tinted" asChild>
+            <a href="#reply-form">
+              <Reply aria-hidden="true" />
+              Répondre
+            </a>
+          </Button>
+        </footer>
+      </article>
 
       {/* Historique des réponses */}
       {contact.replies && contact.replies.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CheckCircle className="w-5 h-5" />
-              Historique des réponses ({contact.replies.length})
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
+        <section aria-labelledby="replies-title">
+          <h2 id="replies-title" className="mb-2 px-1 type-footnote font-medium text-muted-foreground">
+            Réponses envoyées <span className="tabular-nums">({contact.replies.length})</span>
+          </h2>
+          <ol className="surface-card divide-y divide-hairline overflow-hidden">
             {contact.replies.map((reply: { id: string; message: string; createdAt: string | Date }) => (
-              <div
-                key={reply.id}
-                className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 border border-blue-100 dark:border-blue-900/40"
-              >
-                <p className="text-xs text-muted-foreground mb-2">
+              <li key={reply.id} className="px-5 py-4">
+                <p className="flex items-center gap-1.5 type-footnote text-tertiary-foreground tabular-nums">
+                  <Reply className="h-3.5 w-3.5" aria-hidden="true" />
                   Répondu le {formatDate(reply.createdAt)}
                 </p>
-                <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed">
-                  {reply.message}
-                </pre>
-              </div>
+                <p className="mt-1.5 whitespace-pre-wrap break-words type-callout">{reply.message}</p>
+              </li>
             ))}
-          </CardContent>
-        </Card>
+          </ol>
+        </section>
       )}
 
       {/* Formulaire de réponse */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Send className="w-5 h-5" />
-            Répondre au message
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={form.handleSubmit(onSubmitReply)} className="space-y-4">
-            <div>
-              <label className="font-semibold">Votre réponse</label>
-              <TextArea
-                {...form.register('reply')}
-                rows={6}
-                placeholder="Écrivez votre réponse..."
-                className="mt-2"
-              />
-              {form.formState.errors.reply && (
-                <p className="text-red-500 text-sm mt-1">
-                  {form.formState.errors.reply.message}
-                </p>
-              )}
-            </div>
-            
-            <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">
-              <p className="text-sm text-blue-800 dark:text-blue-200">
-                <strong>Note:</strong> La réponse sera envoyée à l'adresse email du contact ({contact.email}). 
-                Assurez-vous d'avoir configuré votre service d'email pour l'envoi automatique.
+      <section id="reply-form" aria-labelledby="reply-title" className="surface-card scroll-mt-20 p-6">
+        <h2 id="reply-title" className="type-headline">Répondre à {contact.name}</h2>
+        <p className="mt-0.5 type-footnote text-muted-foreground">
+          La réponse sera envoyée à {contact.email}.
+        </p>
+
+        <form onSubmit={form.handleSubmit(onSubmitReply)} className="mt-5 space-y-4">
+          <div>
+            <label htmlFor="reply" className="mb-1.5 block type-footnote font-medium">
+              Votre réponse
+            </label>
+            <TextArea
+              id="reply"
+              {...form.register('reply')}
+              rows={6}
+              size="3"
+              placeholder="Écrivez votre réponse…"
+              aria-invalid={replyError ? true : undefined}
+              aria-describedby={replyError ? 'reply-error reply-hint' : 'reply-hint'}
+            />
+            {replyError && (
+              <p id="reply-error" className="mt-1.5 type-footnote text-destructive">
+                {replyError.message}
               </p>
-            </div>
-            
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => router.push('/dashboard/contact')}
-              >
-                Annuler
-              </Button>
-              <Button
-                type="submit"
-                disabled={loading}
-                className="flex items-center gap-2"
-              >
-                <Send className="w-4 h-4" />
-                {loading ? 'Envoi...' : 'Envoyer la réponse'}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+            )}
+            <p id="reply-hint" className="mt-2 flex items-start gap-1.5 type-footnote text-muted-foreground">
+              <Info className="mt-px h-3.5 w-3.5 shrink-0 text-tertiary-foreground" aria-hidden="true" />
+              Assurez-vous d&apos;avoir configuré votre service d&apos;email pour l&apos;envoi automatique.
+            </p>
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => router.push('/dashboard/contact')}
+            >
+              Annuler
+            </Button>
+            <Button type="submit" disabled={loading}>
+              <Send aria-hidden="true" />
+              {loading ? 'Envoi…' : 'Envoyer la réponse'}
+            </Button>
+          </div>
+        </form>
+      </section>
     </div>
   );
 }

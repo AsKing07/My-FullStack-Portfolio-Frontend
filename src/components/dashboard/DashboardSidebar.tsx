@@ -1,33 +1,11 @@
 'use client';
-import { useTheme } from 'next-themes';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { 
-  LayoutDashboard,
-  FileText,
-  Image as ImageIcon,
-  Mail,
-  User,
-  Settings,
-  LogOut,
-  Github,
-  FileCode,
-  ChevronRight,
-  X,
-  Menu,
-  Briefcase,
-  Shapes,
-  GraduationCap,
-  Code,
-  Award,
-  Bot,
-  Sparkles,
-  Plug,
-  BookOpen
-} from 'lucide-react';
-import { Button } from '@/components/ui/button_component';
+import { AnimatePresence, motion, type PanInfo } from 'framer-motion';
+import { LogOut, PanelLeft, X } from 'lucide-react';
 import { Tooltip } from '@radix-ui/themes';
+import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { User as UserType } from '@/types/User/User';
 import { useAuthStore } from '@/stores/auth_store';
@@ -36,424 +14,248 @@ import { useContacts } from '@/hooks/useContact';
 import { useBlog } from '@/hooks/useBlogPost';
 import { ContactStatus } from '@/types/Contact/Contact';
 import { PostStatus } from '@/types/BlogPost/BlogPost';
-import Image from 'next/image';
-
-interface MenuItem {
-  path: string;
-  name: string;
-  icon: React.ReactNode;
-  badge?: string | number;
-  badgeType?: 'new' | 'count' | 'warning';
-}
+import { springs } from '@/components/ui/motion';
+import { dashboardNavGroups, isNavItemActive, type DashboardNavItem } from './navigation';
 
 interface DashboardSidebarProps {
   user: UserType;
 }
 
-// Composant pour un groupe de navigation
-const NavGroup = ({ 
-  title, 
-  items, 
-  isCollapsed, 
-  pathname, 
-  collapse,
-  isMobile
-}: { 
-  title?: string;
-  items: MenuItem[];
-  isCollapsed: boolean;
-  pathname: string;
-  collapse?: Function ;
-  isMobile?: boolean;
-}) => (
-  <div className="mb-6">
-    {title && !isCollapsed && (
-      <h3 className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-        {title}
-      </h3>
-    )}
-    <nav className="space-y-1">
-      {items.map((item) => {
-        const isActive = (() => {
-          if (item.path === '/dashboard') {
-            return pathname === '/dashboard';
-          }
-          return pathname === item.path || pathname.startsWith(`${item.path}/`);
-        })();
-        
-        return (
-          <Tooltip
-            key={item.path}
-            content={isCollapsed ? item.name : undefined}
-            side="right"
-            delayDuration={200}
-          >
-            <Link
-              onClick={collapse && isMobile ? (() => collapse()) : undefined}
-              href={item.path}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 relative group",
-                isActive 
-                  ? "bg-blue-600 text-white shadow-lg shadow-blue-600/20" 
-                  : "text-slate-400 hover:bg-slate-800/50 hover:text-white",
-                isCollapsed ? "justify-center" : ""
-              )}
-            >
-              <span className="flex-shrink-0 transition-transform group-hover:scale-110">
-                {item.icon}
-              </span>
-              {!isCollapsed && (
-                <>
-                  <span className="flex-grow truncate font-medium">{item.name}</span>
-                  {item.badge && (
-                    <span className={cn(
-                      "ml-auto rounded-full px-2 py-0.5 text-xs font-medium transition-colors",
-                      item.badgeType === 'new' 
-                        ? "bg-green-500 text-white animate-pulse" 
-                        : item.badgeType === 'warning'
-                        ? "bg-orange-500 text-white"
-                        : "bg-red-500 text-white"
-                    )}>
-                      {item.badge}
-                    </span>
-                  )}
-                </>
-              )}
-              {isCollapsed && item.badge && (
-                <span className={cn(
-                  "absolute -top-1 -right-1 h-5 w-5 rounded-full text-[10px] text-white flex items-center justify-center font-medium",
-                  item.badgeType === 'new' 
-                    ? "bg-green-500 animate-pulse" 
-                    : item.badgeType === 'warning'
-                    ? "bg-orange-500"
-                    : "bg-red-500"
-                )}>
-                  {typeof item.badge === 'number' && item.badge > 9 ? '9+' : item.badge}
-                </span>
-              )}
-            </Link>
-          </Tooltip>
-        );
-      })}
-    </nav>
-  </div>
-);
+interface SidebarBadge {
+  count: number;
+  label: string;
+}
 
-const settingsItems: MenuItem[] = [
-  { 
-    path: '/dashboard/profile', 
-    name: 'Profil', 
-    icon: <User className="h-5 w-5" />
-  },
-  {
-    path: '/dashboard/mcp',
-    name: 'Accès MCP',
-    icon: <Plug className="h-5 w-5" />
-  },
-];
+/** Projection d'élan (fonction de décélération d'Apple). */
+function projectMomentum(velocity: number, decelerationRate = 0.998) {
+  return ((velocity / 1000) * decelerationRate) / (1 - decelerationRate);
+}
 
-const helpItems: MenuItem[] = [
-  {
-    path: '/dashboard/documentation',
-    name: 'Documentation',
-    icon: <BookOpen className="h-5 w-5" />
-  },
-];
+function NavRow({
+  item,
+  active,
+  compact,
+  badge,
+  onNavigate,
+}: {
+  item: DashboardNavItem;
+  active: boolean;
+  compact: boolean;
+  badge?: SidebarBadge;
+  onNavigate?: () => void;
+}) {
+  const Icon = item.icon;
+  const link = (
+    <Link
+      href={item.path}
+      onClick={onNavigate}
+      aria-current={active ? 'page' : undefined}
+      aria-label={compact ? item.name : undefined}
+      className={cn(
+        'group relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[0.875rem] font-medium tracking-[-0.006em] transition-colors duration-150',
+        active
+          ? 'text-primary-foreground'
+          : 'text-foreground/85 hover:bg-foreground/[0.05] active:bg-foreground/[0.08]',
+        compact && 'justify-center px-0'
+      )}
+    >
+      {active && (
+        <motion.span
+          layoutId="dashboard-nav-selection"
+          className="absolute inset-0 rounded-lg bg-primary-fill"
+          transition={springs.snappy}
+        />
+      )}
+      <Icon
+        className={cn('relative h-[1.125rem] w-[1.125rem] shrink-0', active ? 'text-primary-foreground' : 'text-primary')}
+        aria-hidden="true"
+      />
+      {!compact && <span className="relative flex-1 truncate">{item.name}</span>}
+      {badge && badge.count > 0 && (
+        <span
+          aria-label={badge.label}
+          title={badge.label}
+          className={cn(
+            'relative tabular-nums',
+            compact
+              ? 'absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive'
+              : cn('text-xs font-semibold', active ? 'text-primary-foreground/85' : 'text-muted-foreground')
+          )}
+        >
+          {compact ? null : badge.count}
+        </span>
+      )}
+    </Link>
+  );
+
+  return compact ? (
+    <Tooltip content={item.name} side="right" delayDuration={150}>
+      {link}
+    </Tooltip>
+  ) : (
+    link
+  );
+}
 
 export default function DashboardSidebar({ user }: DashboardSidebarProps) {
   const { logout } = useAuthStore();
-  const { isCollapsed, isMobile, toggle, isTransitioning, collapse } = useSidebar();
+  const { isCollapsed, isMobile, toggle, collapse } = useSidebar();
   const pathname = usePathname();
-  const { resolvedTheme } = useTheme();
-  
-  // Hooks pour récupérer les données
+  const panelRef = useRef<HTMLElement>(null);
+
   const { contacts } = useContacts();
   const { posts } = useBlog();
 
-  // Calcul des badges dynamiques
-  const unreadContactsCount = useMemo(() => {
-    return contacts.filter(contact => 
-      contact.status === ContactStatus.UNREAD || !contact.read
-    ).length;
-  }, [contacts]);
+  const badges = useMemo<Record<string, SidebarBadge>>(() => {
+    const unread = contacts.filter((contact) => contact.status === ContactStatus.UNREAD || !contact.read).length;
+    const drafts = posts.filter((post) => post.status === PostStatus.DRAFT).length;
+    return {
+      '/dashboard/contact': { count: unread, label: `${unread} message${unread > 1 ? 's' : ''} non lu${unread > 1 ? 's' : ''}` },
+      '/dashboard/blog': { count: drafts, label: `${drafts} brouillon${drafts > 1 ? 's' : ''}` },
+    };
+  }, [contacts, posts]);
 
-  const unpublishedPostsCount = useMemo(() => {
-    return posts.filter(post => 
-      post.status === PostStatus.DRAFT
-    ).length;
-  }, [posts]);
+  const compact = !isMobile && isCollapsed;
+  const closeOnMobile = isMobile ? collapse : undefined;
 
-  // Éléments de menu avec badges dynamiques
-  const menuItems: MenuItem[] = useMemo(() => [
-    { 
-      path: '/dashboard', 
-      name: 'Dashboard', 
-      icon: <LayoutDashboard className="h-5 w-5" />
-    },
-    {
-      path: '/dashboard/categories',
-      name: 'Gestion des catégories',
-      icon: <Shapes className="h-5 w-5" />
-    },
-    { 
-      path: '/dashboard/projects', 
-      name: 'Projets', 
-      icon: <FileCode className="h-5 w-5" />
-    },
-    { 
-      path: '/dashboard/experiences', 
-      name: 'Expériences', 
-      icon: <Briefcase className="h-5 w-5" />
-    },
-    {
-      path: '/dashboard/skills',
-      name: 'Compétences',
-      icon: <Code className="h-5 w-5" />
-    },
-    {
-      path: '/dashboard/education',
-      name: 'Éducation',
-      icon: <GraduationCap className="h-5 w-5" />
-    },
-    {
-      path: '/dashboard/certifications',
-      name: 'Certifications',
-      icon: <Award className="h-5 w-5" />
-    },
-    {
-      path: '/dashboard/chatbot',
-      name: 'Chatbot',
-      icon: <Bot className="h-5 w-5" />
-    },
-    {
-      path: '/dashboard/blog-agent',
-      name: 'Agent Blog',
-      icon: <Sparkles className="h-5 w-5" />
-    },
-    { 
-      path: '/dashboard/contact', 
-      name: 'Messages', 
-      icon: <Mail className="h-5 w-5" />,
-      badge: unreadContactsCount > 0 ? `${unreadContactsCount} non lus`: undefined,
-      badgeType: 'count'
-    },
-    { 
-      path: '/dashboard/blog', 
-      name: 'Blog', 
-      icon: <FileText className="h-5 w-5" />,
-      badge: unpublishedPostsCount > 0 ?  `${unpublishedPostsCount} non publié`  : undefined,
-      badgeType: 'warning'
-    },
-  ], [unreadContactsCount, unpublishedPostsCount]);
-
-  // Couleurs dynamiques selon le thème
-  const isDark = resolvedTheme === 'dark';
-  const sidebarClasses = useMemo(() => cn(
-    "fixed inset-y-0 left-0 z-50 flex flex-col border-r backdrop-blur-xl transition-all duration-300 ease-in-out",
-    isDark
-      ? "bg-gradient-to-b from-slate-950 to-slate-900 text-white border-slate-800/50"
-      : "bg-gradient-to-b from-white to-slate-100 text-slate-900 border-slate-200/70",
-    isMobile 
-      ? (isCollapsed ? "w-0 opacity-0 pointer-events-none" : "w-full opacity-100") 
-      : (isCollapsed ? "w-20" : "w-72"),
-    isTransitioning && "overflow-hidden"
-  ), [isCollapsed, isMobile, isTransitioning, isDark]);
-
-  const overlayClasses = useMemo(() => cn(
-    "fixed inset-0 transition-all duration-300 z-40",
-    isDark
-      ? "bg-black/60 backdrop-blur-sm"
-      : "bg-black/30 backdrop-blur-[2px]",
-    isMobile && !isCollapsed ? "opacity-100" : "opacity-0 pointer-events-none"
-  ), [isMobile, isCollapsed, isDark]);
-
-  return (
+  const content = (
     <>
-      {/* Overlay mobile amélioré */}
-      <div 
-        className={overlayClasses}
-        onClick={toggle}
-      />
-      
-      {/* Sidebar principale */}
-      <aside className={sidebarClasses}>
-        {/* Header de la sidebar avec améliorations */}
-        <div className={cn(
-          "flex items-center justify-between p-4 h-16 border-b backdrop-blur-sm",
-          isDark
-            ? "border-slate-800/50 bg-slate-950/50"
-            : "border-slate-200/70 bg-white/70"
-        )}>
-          {!isCollapsed && (
-            <Link href="/dashboard" className="flex items-center gap-3 group">
-              <div className={cn(
-                "w-8 h-8 rounded-lg flex items-center justify-center shadow-lg transition-all duration-200",
-                isDark
-                  ? "bg-gradient-to-br from-blue-600 to-blue-700 group-hover:shadow-blue-600/30"
-                  : "bg-gradient-to-br from-blue-400 to-blue-600 group-hover:shadow-blue-400/30"
-              )}>
-                <span className={cn(
-                  "font-bold text-sm",
-                  isDark ? "text-white" : "text-white"
-                )}>P</span>
-              </div>
-              <span className={cn(
-                "font-bold text-lg bg-clip-text text-transparent",
-                isDark
-                  ? "bg-gradient-to-r from-white to-slate-300"
-                  : "bg-gradient-to-r primary"
-              )}>
-                Portfolio
-              </span>
-            </Link>
-          )}
-          
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggle}
-            className={cn(
-              "transition-all duration-200 hover:scale-105",
-              isDark
-                ? "text-slate-400 hover:text-white hover:bg-slate-800/50"
-                : "text-slate-500 hover:text-blue-700 hover:bg-blue-100/60"
-            )}
-            aria-label={isCollapsed ? "Développer le menu" : "Réduire le menu"}
+      <div className={cn('flex h-14 shrink-0 items-center gap-2 px-3', compact ? 'justify-center' : 'justify-between')}>
+        {!compact && (
+          <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5 rounded-lg px-1.5 py-1 transition-opacity hover:opacity-80">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[0.5rem] bg-foreground text-[0.8125rem] font-semibold text-background">
+              CS
+            </span>
+            <span className="truncate type-headline">Portfolio</span>
+          </Link>
+        )}
+        <button
+          type="button"
+          onClick={toggle}
+          className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground active:scale-95 cursor-pointer"
+          aria-label={isMobile ? 'Fermer le menu' : isCollapsed ? 'Afficher la barre latérale' : 'Réduire la barre latérale'}
+        >
+          {isMobile ? <X className="h-[1.125rem] w-[1.125rem]" /> : <PanelLeft className="h-[1.125rem] w-[1.125rem]" />}
+        </button>
+      </div>
+
+      <nav className="flex-1 overflow-y-auto overscroll-contain px-3 pb-4" aria-label="Navigation du tableau de bord">
+        {dashboardNavGroups.map((group, index) => (
+          <div key={group.title ?? index} className={cn(index > 0 && 'mt-5')}>
+            {group.title &&
+              (compact ? (
+                <div className="mx-auto mb-2 h-px w-6 bg-hairline" aria-hidden="true" />
+              ) : (
+                <h3 className="mb-1 px-2.5 text-[0.6875rem] font-semibold tracking-[0.02em] text-tertiary-foreground">
+                  {group.title}
+                </h3>
+              ))}
+            <div className="space-y-0.5">
+              {group.items.map((item) => (
+                <NavRow
+                  key={item.path}
+                  item={item}
+                  active={isNavItemActive(item.path, pathname)}
+                  compact={compact}
+                  badge={badges[item.path]}
+                  onNavigate={closeOnMobile}
+                />
+              ))}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      <div className="shrink-0 border-t border-hairline p-3">
+        <div className={cn('flex items-center gap-2.5', compact && 'flex-col')}>
+          <Link
+            href="/dashboard/profile"
+            onClick={closeOnMobile}
+            className={cn('flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1.5 transition-colors hover:bg-foreground/[0.05]', compact && 'flex-none')}
+            aria-label={compact ? `Profil de ${user.name}` : undefined}
           >
-            {isCollapsed ? 
-              <ChevronRight className="h-5 w-5 transition-transform" /> : 
-              <X className="h-5 w-5 transition-transform" />
-            }
-          </Button>
-        </div>
-        
-        {/* Contenu scrollable avec scroll personnalisé */}
-        <div className={cn(
-          "flex-1 overflow-y-auto py-6 px-4 scrollbar-thin",
-          isDark
-            ? "scrollbar-thumb-slate-700 scrollbar-track-transparent"
-            : "scrollbar-thumb-blue-200 scrollbar-track-transparent"
-        )}>
-          <NavGroup 
-            items={menuItems}
-            isCollapsed={isCollapsed}
-            pathname={pathname}
-            collapse={collapse}
-            isMobile={isMobile}
-          />
-          
-          {!isCollapsed && (
-            <div className={cn(
-              "my-6 border-t",
-              isDark ? "border-slate-800/50" : "border-slate-200/70"
-            )} />
-          )}
-          <NavGroup 
-            title={!isCollapsed ? "Compte" : undefined}
-            items={settingsItems}
-            isCollapsed={isCollapsed}
-            pathname={pathname}
-            collapse={collapse}
-            isMobile={isMobile}
-          />
-          <NavGroup 
-            title={!isCollapsed ? "Aide" : undefined}
-            items={helpItems}
-            isCollapsed={isCollapsed}
-            pathname={pathname}
-            collapse={collapse}
-            isMobile={isMobile}
-          />
-        </div>
-        
-        {/* Footer avec déconnexion */}
-        <div className={cn(
-          "border-t p-4 backdrop-blur-sm",
-          isDark
-            ? "border-slate-800/50 bg-slate-950/50"
-            : "border-slate-200/70 bg-white/70"
-        )}>
-          <form action={logout} className="w-full">
-            <Tooltip 
-              content={isCollapsed ? 'Déconnexion' : undefined}
-              side="right"
-            >
-              <Button 
-                type="submit" 
-                variant="ghost" 
-                className={cn(
-                  "w-full transition-all duration-200 group",
-                  isCollapsed ? "justify-center px-0" : "justify-start",
-                  isDark
-                    ? "text-slate-400 hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/20"
-                    : "text-slate-500 hover:bg-red-100 hover:text-red-600"
-                )}
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">
+              {user.avatarUrl ? (
+                <Image width={32} height={32} src={user.avatarUrl} alt="" className="h-8 w-8 object-cover" />
+              ) : (
+                user.name.charAt(0)
+              )}
+            </span>
+            {!compact && (
+              <span className="min-w-0">
+                <span className="block truncate text-[0.8125rem] font-semibold">{user.name}</span>
+                <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+              </span>
+            )}
+          </Link>
+          <form action={logout}>
+            <Tooltip content="Déconnexion" side={compact ? 'right' : 'top'}>
+              <button
+                type="submit"
+                aria-label="Déconnexion"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive active:scale-95 cursor-pointer"
               >
-                <LogOut className="h-5 w-5 group-hover:scale-110 transition-transform" />
-                {!isCollapsed && <span className="ml-2">Déconnexion</span>}
-              </Button>
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+              </button>
             </Tooltip>
           </form>
         </div>
-        
-        {/* Profil utilisateur */}
-        {!isCollapsed && (
-          <div className={cn(
-            "border-t p-4 backdrop-blur-sm",
-            isDark
-              ? "border-slate-800/50 bg-slate-950/50"
-              : "border-slate-200/70 bg-white/70"
-          )}>
-            <div className="flex items-center gap-3 group">
-              <div className="relative">
-                <div className={cn(
-                  "w-10 h-10 rounded-full flex items-center justify-center overflow-hidden ring-2 transition-all duration-200",
-                  isDark
-                    ? "bg-gradient-to-br from-slate-700 to-slate-800 ring-slate-600 group-hover:ring-blue-500/50"
-                    : "bg-gradient-to-br from-blue-100 to-blue-300 ring-blue-300 group-hover:ring-blue-500/30"
-                )}>
-                  {user.avatarUrl ? (
-                    <Image
-                      width={40}
-                      height={40}
-                      src={user.avatarUrl} 
-                      alt={`Avatar de ${user.name}`}
-                      className="w-10 h-10 rounded-full object-cover"
-                    />
-                  ) : (
-                    <span className={cn(
-                      "text-xl font-semibold",
-                      isDark ? "text-white" : "text-blue-900"
-                    )}>
-                      {user.name.charAt(0)}
-                    </span>
-                  )}
-                </div>
-                <div className={cn(
-                  "absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2",
-                  isDark ? "bg-green-500 border-slate-900" : "bg-green-500 border-white"
-                )}></div>
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className={cn(
-                  "text-sm font-medium truncate transition-colors",
-                  isDark
-                    ? "text-white group-hover:text-blue-300"
-                    : "text-blue-900 group-hover:text-blue-600"
-                )}>
-                  {user.name}
-                </p>
-                <p className={cn(
-                  "text-xs truncate",
-                  isDark ? "text-slate-400" : "text-slate-500"
-                )}>
-                  {user.email}
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-      </aside>
+      </div>
     </>
+  );
+
+  // Mobile : panneau qui suit le doigt, se ferme d'un geste vers la gauche
+  if (isMobile) {
+    const handleDragEnd = (_: unknown, info: PanInfo) => {
+      const width = panelRef.current?.offsetWidth ?? 300;
+      if (-(info.offset.x + projectMomentum(info.velocity.x)) > width * 0.45) collapse();
+    };
+
+    return (
+      <AnimatePresence>
+        {!isCollapsed && (
+          <>
+            <motion.div
+              key="sidebar-scrim"
+              className="fixed inset-0 z-40 bg-[var(--scrim)]"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.25 }}
+              onClick={collapse}
+              aria-hidden="true"
+            />
+            <motion.aside
+              key="sidebar-panel"
+              ref={panelRef}
+              className="fixed inset-y-2 left-2 z-50 flex w-[min(18rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-[1.5rem] material-sheet text-foreground touch-pan-y"
+              initial={{ x: '-105%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-105%' }}
+              transition={springs.default}
+              drag="x"
+              dragDirectionLock
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={{ left: 0.9, right: 0.04 }}
+              onDragEnd={handleDragEnd}
+            >
+              {content}
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
+    );
+  }
+
+  return (
+    <aside
+      className={cn(
+        'fixed inset-y-0 left-0 z-50 flex flex-col border-r border-hairline material-thick text-foreground',
+        'transition-[width] duration-300 ease-[var(--ease-out-quint)]',
+        compact ? 'w-18' : 'w-68'
+      )}
+    >
+      {content}
+    </aside>
   );
 }

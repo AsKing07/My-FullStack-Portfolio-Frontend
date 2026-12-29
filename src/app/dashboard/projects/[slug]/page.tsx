@@ -8,23 +8,18 @@ import { useCategory } from '@/hooks/useCategory';
 import Image from 'next/image';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card_component';
 import { Input } from '@/components/ui/form/input_component';
-import { TextArea } from '@radix-ui/themes';
+import { Textarea } from "@/components/ui/form/textarea_component";
 import { Button } from '@/components/ui/button_component';
-import { Tabs } from '@radix-ui/themes';
-import { Badge } from '@/components/ui/badge_component';
 import { Select } from '@radix-ui/themes';
 import { Checkbox } from '@radix-ui/themes';
-import { ArrowLeft, Save, Image as ImageIcon, Link as LinkIcon } from 'lucide-react';
+import { Save, Image as ImageIcon, Link as LinkIcon, X } from "lucide-react";
 import { useProjects } from '@/hooks/useProjects';
 import { ProjectRequest } from '@/types/Project/ProjectRequest';
 import "@radix-ui/themes/styles.css";
 import "react-datepicker/dist/react-datepicker.css";
 import "radix-themes-datepicker-styles";
 import { toast } from 'sonner';
-import { LoadingSpinner } from '@/components/ui/loading_spinner';
-import { TextField } from "@radix-ui/themes"
 import DatePicker from 'react-datepicker';
 import { Project } from '@/types/Project/Project';
 
@@ -211,254 +206,382 @@ export default function ProjectEditPage() {
 
   if (loadingCategory || loadingProject) {
     return (
-      <div className="flex-1 flex flex-col justify-center items-center min-h-full w-full bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
-        <div className="container mx-auto">
-          <div className="min-h-full flex items-center justify-center">
-            <LoadingSpinner />
-          </div>
+      <div className="mx-auto w-full max-w-3xl space-y-5" role="status" aria-label="Chargement du formulaire">
+        <div className="space-y-3">
+          <div className="skeleton h-10 w-64 max-w-full" />
+          <div className="skeleton h-5 w-80 max-w-full" />
         </div>
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="surface-card space-y-4 p-6">
+            <div className="skeleton h-5 w-40" />
+            <div className="skeleton h-10 w-full" />
+            <div className="skeleton h-10 w-full" />
+          </div>
+        ))}
+        <span className="sr-only">Chargement…</span>
       </div>
     );
   }
 
+  const errors = form.formState.errors;
+
   return (
-    <div className="space-y-6 max-w-3xl mx-auto py-8">
-      <div className="flex items-center gap-2 mb-4">
-        <Button variant="ghost" onClick={() => router.push('/dashboard/projects')}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Retour
-        </Button>
-        <h2 className="text-2xl font-bold tracking-tight">Modifier le projet</h2>
+    <div className="mx-auto w-full max-w-3xl">
+      <div className="mb-8">
+        <h1 className="type-title1">Modifier le projet</h1>
+        <p className="type-callout mt-2 text-muted-foreground">
+          Mettez à jour les informations du projet, puis enregistrez.
+        </p>
       </div>
 
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <Tabs.Root defaultValue="general" className="w-full">
-          <Tabs.List className="mb-4">
-            <Tabs.Trigger value="general">Général</Tabs.Trigger>
-            <Tabs.Trigger value="details">Détails</Tabs.Trigger>
-            <Tabs.Trigger value="media">Media</Tabs.Trigger>
-            <Tabs.Trigger value="links">Liens</Tabs.Trigger>
-          </Tabs.List>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5" noValidate>
+        {/* Général */}
+        <FormSection title="Informations générales" description="Titre, résumé et classement du projet.">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <Field label="Titre (EN)" htmlFor="title" error={errors.title?.message} hint={undefined}>
+              <Input
+                id="title"
+                aria-invalid={!!errors.title}
+                {...form.register("title")}
+                placeholder="Titre du projet"
+              />
+            </Field>
+            <Field label="Titre (FR)" htmlFor="titleFr" error={errors.titleFr?.message}>
+              <Input
+                id="titleFr"
+                {...form.register("titleFr")}
+                placeholder="Titre du projet en français"
+              />
+            </Field>
+          </div>
+          <Field label="Description courte (EN)" htmlFor="description" error={errors.description?.message}>
+            <Textarea
+              id="description"
+              aria-invalid={!!errors.description}
+              {...form.register("description")}
+              rows={3}
+              placeholder="Brève description"
+            />
+          </Field>
+          <Field label="Description courte (FR)" htmlFor="descriptionFr" error={errors.descriptionFr?.message}>
+            <Textarea
+              id="descriptionFr"
+              {...form.register("descriptionFr")}
+              rows={3}
+              placeholder="Brève description en français"
+            />
+          </Field>
+          <Field label="Catégorie" htmlFor="categoryId">
+            <Select.Root
+              size="3"
+              value={form.watch("categoryId")}
+              onValueChange={(val: string) => form.setValue("categoryId", val)}
+            >
+              <Select.Trigger
+                id="categoryId"
+                className="w-full"
+                placeholder={form.getValues("categoryId") || "Sélectionner une catégorie"}
+              />
+              <Select.Content>
+                {categories &&
+                  categories.map((category) => (
+                    <Select.Item key={category.id} value={category.id}>
+                      {category.name}
+                    </Select.Item>
+                  ))}
+              </Select.Content>
+            </Select.Root>
+          </Field>
+          <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl bg-foreground/[0.03] px-4 py-3">
+            <span>
+              <span className="type-callout block font-medium">Mettre en avant</span>
+              <span className="type-footnote block text-muted-foreground">Affiche le projet en priorité sur le site.</span>
+            </span>
+            <Checkbox
+              size="2"
+              checked={form.watch("featured")}
+              onCheckedChange={(val: boolean | "indeterminate") => form.setValue("featured", !!val)}
+            />
+          </label>
+        </FormSection>
 
-          {/* Général */}
-          <Tabs.Content value="general" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Informations générales</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div>
-                  <label className="font-semibold">Titre (EN)</label>
-                  <Input
-                    {...form.register('title')}
-                    placeholder="Titre du projet"
-                  />
-                </div>
-                <div>
-                  <label className="font-semibold">Titre (FR)</label>
-                  <Input
-                    {...form.register('titleFr')}
-                    placeholder="Titre du projet en français"
-                  />
-                </div>
-                <div>
-                  <label className="font-semibold">Description courte (EN)</label>
-                  <TextArea {...form.register('description')} rows={3} placeholder="Brève description" />
-                </div>
-                <div>
-                  <label className="font-semibold">Description courte (FR)</label>
-                  <TextArea {...form.register('descriptionFr')} rows={3} placeholder="Brève description en français" />
-                </div>
-                <div className='flex flex-col gap-2'>
-                  <label className="font-semibold">Catégorie</label>
-                  <Select.Root
-                    value={form.watch('categoryId')}
-                    onValueChange={(val: string) => form.setValue('categoryId', val)}
-                  >
-                    <Select.Trigger placeholder={form.getValues('categoryId') || 'Sélectionner une catégorie'} />
-                    <Select.Content>
-                      {categories && categories.map((category) => (
-                        <Select.Item key={category.id} value={category.id}>
-                          {category.name}
-                        </Select.Item>
-                      ))}
-                    </Select.Content>
-                  </Select.Root>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    checked={form.watch('featured')}
-                    onCheckedChange={(val: boolean | "indeterminate") => form.setValue('featured', !!val)}
-                  />
-                  <span>Mettre en avant</span>
-                </div>
-              </CardContent>
-            </Card>
-          </Tabs.Content>
-
-          {/* Détails */}
-          <Tabs.Content value="details" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Détails du projet</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div>
-                  <label className="font-semibold">Description détaillée (EN)</label>
-                  <TextArea {...form.register('content')} rows={6} placeholder="Description détaillée" />
-                </div>
-                <div>
-                  <label className="font-semibold">Description détaillée (FR)</label>
-                  <TextArea {...form.register('contentFr')} rows={6} placeholder="Description détaillée en français" />
-                </div>
-                <div>
-                  <label className="font-semibold">Technologies (séparées par des virgules)</label>
-                  <Input {...form.register('technologies')} placeholder="ex: React, Node.js, Tailwind" />
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className='flex flex-col gap-2'>
-                    <label className="font-semibold">Date de début</label>
-                    <DatePicker
-                      selected={form.watch('startDate')}
-                      onChange={(date: Date | null) => form.setValue('startDate', date || undefined)}
-                      showPopperArrow={true}
-                      popperPlacement="bottom-start"
-                      customInput={<TextField.Root />}
-                      placeholderText="Sélectionner une date"
-                    />
-                  </div>
-                  <div className='flex flex-col gap-2'>
-                    <label className="font-semibold">Date de fin</label>
-                    <DatePicker
-                      selected={form.watch('endDate')}
-                      onChange={(date: Date | null) => form.setValue('endDate', date || undefined)}
-                      showPopperArrow={true}
-                      popperPlacement="bottom-start"
-                      customInput={<TextField.Root />}
-                      placeholderText="Sélectionner une date"
-                    />
-                  </div>
-                </div>
-                <div className='flex flex-col gap-2'>
-                  <label className="font-semibold">Statut</label>
-                  <Select.Root
-                    value={form.watch('status')}
-                    onValueChange={(val: string) => form.setValue('status', val as any)}
-                  >
-                    <Select.Trigger placeholder={form.getValues('status') || 'Sélectionner un statut'} />
-                    <Select.Content>
-                      <Select.Item value="COMPLETED">Terminé</Select.Item>
-                      <Select.Item value="IN_PROGRESS">En cours</Select.Item>
-                      <Select.Item value="PLANNED">Planifié</Select.Item>
-                      <Select.Item value="ARCHIVED">Archivé</Select.Item>
-                      <Select.Item value="DRAFT">Brouillon</Select.Item>
-                      <Select.Item value="PUBLISHED">Publié</Select.Item>
-                    </Select.Content>
-                  </Select.Root>
-                </div>
-              </CardContent>
-            </Card>
-          </Tabs.Content>
-
-          {/* Media */}
-          <Tabs.Content value="media" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Images</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div>
-                  <label className="font-semibold flex items-center gap-2">
-                    <ImageIcon className="w-4 h-4" /> Image principale
-                  </label>
-                  <Input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleMainImageChange}
-                  />
-                  {mainImageUrl && (
-                    <div className="mt-2">
-                      <Image
-                        src={mainImageUrl}
-                        alt={mainImageUrl}
-                        className="rounded-lg max-h-48"
-                        width={320}
-                        height={192}
-                        style={{ objectFit: 'cover', maxHeight: '12rem', width: 'auto' }}
-                      />
-                    </div>
-                  )}
-                </div>
-                <div>
-                  <label className="font-semibold flex items-center gap-2">
-                    <ImageIcon className="w-4 h-4" /> Galerie d'images
-                  </label>
-                  <Input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={handleGalleryChange}
-                  />
-                  <div className="flex flex-wrap gap-2 mt-2">
-                    {galleryUrls.map((url, i) => (
-                      <div key={url} className="relative group">
-                        <Image width={320} height={192} src={url} alt={`Galerie ${i + 1}`} className="rounded-lg h-20 w-32 object-cover" />
-                        <button
-                          type="button"
-                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 text-xs opacity-80 hover:opacity-100"
-                          onClick={() => handleRemoveGalleryImage(i)}
-                        >
-                          ×
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </Tabs.Content>
-
-          {/* Liens */}
-          <Tabs.Content value="links" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Liens</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div>
-                  <label className="font-semibold flex items-center gap-2">
-                    <LinkIcon className="w-4 h-4" /> Lien du site en ligne
-                  </label>
-                  <Input {...form.register('liveUrl')} placeholder="https://exemple.com" />
-                </div>
-                <div>
-                  <label className="font-semibold flex items-center gap-2">
-                    <LinkIcon className="w-4 h-4" /> Lien GitHub
-                  </label>
-                  <Input {...form.register('githubUrl')} placeholder="https://github.com/..." />
-                </div>
-                <div>
-                  <label className="font-semibold flex items-center gap-2">
-                    <LinkIcon className="w-4 h-4" /> Lien Figma
-                  </label>
-                  <Input {...form.register('figmaUrl')} placeholder="https://figma.com/..." />
-                </div>
-              </CardContent>
-            </Card>
-          </Tabs.Content>
-        </Tabs.Root>
-
-        <div className="flex justify-end gap-2">
-          <Button
-            type="submit"
-            disabled={loading}
-            className="flex items-center gap-2"
+        {/* Détails */}
+        <FormSection title="Détails du projet" description="Contenu détaillé, technologies, dates et statut.">
+          <Field label="Description détaillée (EN)" htmlFor="content" error={errors.content?.message}>
+            <Textarea
+              id="content"
+              {...form.register("content")}
+              rows={6}
+              placeholder="Description détaillée"
+            />
+          </Field>
+          <Field label="Description détaillée (FR)" htmlFor="contentFr" error={errors.contentFr?.message}>
+            <Textarea
+              id="contentFr"
+              {...form.register("contentFr")}
+              rows={6}
+              placeholder="Description détaillée en français"
+            />
+          </Field>
+          <Field
+            label="Technologies"
+            htmlFor="technologies"
+            hint="Séparées par des virgules."
+            error={errors.technologies?.message}
           >
-            <Save className="w-4 h-4" />
-            {loading ? 'Enregistrement...' : 'Enregistrer'}
+            <Input
+              id="technologies"
+              {...form.register("technologies")}
+              placeholder="ex: React, Node.js, Tailwind"
+            />
+          </Field>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <Field label="Date de début" htmlFor="startDate">
+              <DatePicker
+                id="startDate"
+                selected={form.watch('startDate')}
+                onChange={(date: Date | null) => form.setValue("startDate", date || undefined)}
+                showPopperArrow={true}
+                popperPlacement="bottom-start"
+                customInput={<Input />}
+                wrapperClassName="w-full"
+                placeholderText="Sélectionner une date"
+              />
+            </Field>
+            <Field label="Date de fin" htmlFor="endDate">
+              <DatePicker
+                id="endDate"
+                selected={form.watch('endDate')}
+                onChange={(date: Date | null) => form.setValue("endDate", date || undefined)}
+                showPopperArrow={true}
+                popperPlacement="bottom-start"
+                customInput={<Input />}
+                wrapperClassName="w-full"
+                placeholderText="Sélectionner une date"
+              />
+            </Field>
+          </div>
+          <Field label="Statut" htmlFor="status">
+            <Select.Root
+              size="3"
+              value={form.watch("status")}
+              onValueChange={(val: string) => form.setValue("status", val as any)}
+            >
+              <Select.Trigger
+                id="status"
+                className="w-full"
+                placeholder={form.getValues("status") || "Sélectionner un statut"}
+              />
+              <Select.Content>
+                <Select.Item value="COMPLETED">Terminé</Select.Item>
+                <Select.Item value="IN_PROGRESS">En cours</Select.Item>
+                <Select.Item value="PLANNED">Planifié</Select.Item>
+                <Select.Item value="ARCHIVED">Archivé</Select.Item>
+                <Select.Item value="DRAFT">Brouillon</Select.Item>
+                <Select.Item value="PUBLISHED">Publié</Select.Item>
+              </Select.Content>
+            </Select.Root>
+          </Field>
+        </FormSection>
+
+        {/* Media */}
+        <FormSection title="Images" description="Image principale et galerie affichées sur la page du projet.">
+          <div className="space-y-1.5">
+            <p className="type-footnote font-medium" id="mainImage-label">Image principale</p>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+              {mainImageUrl && (
+                <div className="overflow-hidden rounded-xl border border-hairline">
+                  <Image
+                    src={mainImageUrl}
+                    alt={mainImageUrl}
+                    className="max-h-48"
+                    width={320}
+                    height={192}
+                    style={{ objectFit: "cover", maxHeight: "12rem", width: "auto" }}
+                  />
+                </div>
+              )}
+              <FileDrop
+                id="mainImage"
+                labelledBy="mainImage-label"
+                label={mainImageUrl ? "Remplacer l’image" : "Choisir une image"}
+                onChange={handleMainImageChange}
+              />
+            </div>
+            {errors.image?.message && (
+              <p className="type-footnote text-destructive" role="alert">{errors.image.message}</p>
+            )}
+          </div>
+          <div className="space-y-1.5">
+            <p className="type-footnote font-medium" id="gallery-label">Galerie d&apos;images</p>
+            {galleryUrls.length > 0 && (
+              <ul className="mb-3 flex flex-wrap gap-3">
+                {galleryUrls.map((url, i) => (
+                  <li key={url} className="relative">
+                    <Image
+                      width={320}
+                      height={192}
+                      src={url}
+                      alt={`Galerie ${i + 1}`}
+                      className="h-20 w-32 rounded-xl border border-hairline object-cover"
+                    />
+                    <button
+                      type="button"
+                      aria-label={`Retirer l’image ${i + 1} de la galerie`}
+                      className="absolute -right-2 -top-2 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-foreground text-background shadow-[var(--shadow-card)] transition-transform active:scale-90 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
+                      onClick={() => handleRemoveGalleryImage(i)}
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <FileDrop
+              id="gallery"
+              labelledBy="gallery-label"
+              label="Ajouter des images"
+              multiple
+              onChange={handleGalleryChange}
+            />
+          </div>
+        </FormSection>
+
+        {/* Liens */}
+        <FormSection title="Liens" description="Site en ligne, dépôt et maquettes.">
+          <Field label="Lien du site en ligne" htmlFor="liveUrl" icon error={errors.liveUrl?.message}>
+            <Input
+              id="liveUrl"
+              type="url"
+              aria-invalid={!!errors.liveUrl}
+              {...form.register("liveUrl")}
+              placeholder="https://exemple.com"
+            />
+          </Field>
+          <Field label="Lien GitHub" htmlFor="githubUrl" icon error={errors.githubUrl?.message}>
+            <Input
+              id="githubUrl"
+              type="url"
+              aria-invalid={!!errors.githubUrl}
+              {...form.register("githubUrl")}
+              placeholder="https://github.com/..."
+            />
+          </Field>
+          <Field label="Lien Figma" htmlFor="figmaUrl" icon error={errors.figmaUrl?.message}>
+            <Input
+              id="figmaUrl"
+              type="url"
+              aria-invalid={!!errors.figmaUrl}
+              {...form.register("figmaUrl")}
+              placeholder="https://figma.com/..."
+            />
+          </Field>
+        </FormSection>
+
+        {/* Barre d'actions */}
+        <div className="material-chrome sticky bottom-4 z-10 flex items-center justify-end gap-2 rounded-2xl border border-hairline px-4 py-3 shadow-[var(--shadow-raised)]">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => router.push("/dashboard/projects")}
+          >
+            Annuler
+          </Button>
+          <Button type="submit" disabled={loading}>
+            <Save aria-hidden="true" />
+            {loading ? "Enregistrement..." : "Enregistrer"}
           </Button>
         </div>
       </form>
+    </div>
+  );
+}
+
+function FormSection({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="surface-card p-5 sm:p-6">
+      <div className="mb-5">
+        <h2 className="type-headline">{title}</h2>
+        {description && (
+          <p className="type-footnote mt-0.5 text-muted-foreground">{description}</p>
+        )}
+      </div>
+      <div className="space-y-5">{children}</div>
+    </section>
+  );
+}
+
+function Field({
+  label,
+  htmlFor,
+  hint,
+  error,
+  icon,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  hint?: string;
+  error?: string;
+  icon?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={htmlFor} className="type-footnote flex items-center gap-1.5 font-medium">
+        {icon && <LinkIcon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />}
+        {label}
+      </label>
+      {children}
+      {error ? (
+        <p className="type-footnote text-destructive" role="alert">{error}</p>
+      ) : hint ? (
+        <p className="type-footnote text-muted-foreground">{hint}</p>
+      ) : null}
+    </div>
+  );
+}
+
+function FileDrop({
+  id,
+  labelledBy,
+  label,
+  multiple,
+  onChange,
+}: {
+  id: string;
+  labelledBy: string;
+  label: string;
+  multiple?: boolean;
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+}) {
+  return (
+    <div className="flex-1">
+      <input
+        id={id}
+        type="file"
+        accept="image/*"
+        multiple={multiple}
+        onChange={onChange}
+        aria-labelledby={labelledBy}
+        className="peer sr-only"
+      />
+      <label
+        htmlFor={id}
+        className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-input px-4 py-5 text-center transition-colors hover:bg-foreground/[0.03] peer-focus-visible:border-primary peer-focus-visible:ring-[3px] peer-focus-visible:ring-primary/20"
+      >
+        <ImageIcon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+        <span className="type-callout font-medium text-primary">{label}</span>
+        <span className="type-footnote text-muted-foreground">PNG, JPG ou WebP</span>
+      </label>
     </div>
   );
 }

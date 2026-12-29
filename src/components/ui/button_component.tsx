@@ -1,25 +1,42 @@
 import * as React from "react"
-import { Slot } from "@radix-ui/themes" 
+import { Slot } from "@radix-ui/themes"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
+/**
+ * Boutons en pilule. Le retour visuel arrive à l'appui (scale 0.97), pas au relâchement.
+ * - default : action principale (bleu plein), une seule par zone.
+ * - inverse : action forte neutre (noir en clair, blanc en sombre).
+ * - tinted : action secondaire teintée de bleu.
+ * - secondary : remplissage gris.
+ * - outline / ghost / link : actions discrètes.
+ */
 const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+  [
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium cursor-pointer select-none",
+    "transition-[transform,background-color,color,border-color,box-shadow,opacity] duration-200 ease-[var(--ease-apple)]",
+    "active:scale-[0.97] active:duration-100",
+    "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
+    "disabled:pointer-events-none disabled:opacity-40",
+    "[&_svg]:shrink-0",
+  ].join(" "),
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 cursor-pointer",
-        outline: "border border-input bg-background hover:bg-accent hover:text-accent-foreground cursor-pointer",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80 cursor-pointer",
-        ghost: "hover:bg-accent hover:text-accent-foreground cursor-pointer",
-        link: "text-primary underline-offset-4 hover:underline cursor-pointer",
+        default: "bg-primary-fill text-primary-foreground hover:bg-[color-mix(in_srgb,var(--primary-fill)_88%,black)] dark:hover:bg-[color-mix(in_srgb,var(--primary-fill)_88%,white)]",
+        inverse: "bg-foreground text-background hover:bg-foreground/85",
+        tinted: "bg-primary/10 text-primary hover:bg-primary/15 dark:bg-primary/15 dark:hover:bg-primary/20",
+        destructive: "bg-destructive text-destructive-foreground hover:bg-[color-mix(in_srgb,var(--destructive)_88%,black)]",
+        outline: "border border-input bg-transparent text-foreground hover:bg-foreground/[0.04] dark:hover:bg-foreground/[0.06]",
+        secondary: "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_srgb,var(--secondary)_92%,var(--foreground))]",
+        ghost: "text-foreground hover:bg-foreground/[0.06]",
+        link: "text-primary underline-offset-4 hover:underline active:scale-100 active:opacity-60 rounded-md",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 rounded-md px-3",
-        lg: "h-11 rounded-md px-8",
-        icon: "h-10 w-10",
+        default: "h-10 px-5 text-[0.9375rem] [&_svg]:size-4",
+        sm: "h-8 px-3.5 text-[0.8125rem] [&_svg]:size-3.5",
+        lg: "h-12 px-7 text-[1.0625rem] [&_svg]:size-[1.125rem]",
+        icon: "h-9 w-9 [&_svg]:size-[1.125rem]",
       },
     },
     defaultVariants: {
@@ -37,8 +54,6 @@ export interface ButtonProps
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button"
-
     if (asChild) {
       return (
         <Slot

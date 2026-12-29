@@ -11,22 +11,22 @@ interface ErrorRetryCardProps {
 
 export function ErrorRetryCard({ title, message, error, retryLabel }: ErrorRetryCardProps) {
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
-      <div className="flex flex-col items-center gap-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 px-8 py-8 rounded-xl shadow-lg max-w-md">
-        <AlertTriangle className="w-10 h-10 text-red-500 mb-2" />
-        <h2 className="text-lg font-semibold text-red-700 dark:text-red-300">{title}</h2>
-        <p className="text-sm text-red-600 dark:text-red-200 text-center">
-          {message}
-          {error && (
-            <>
-              <br />
-              <span className="font-mono break-all">{error}</span>
-            </>
-          )}
-        </p>
+    <div className="flex min-h-[70vh] w-full items-center justify-center px-5 py-16" role="alert">
+      <div className="flex max-w-md flex-col items-center text-center">
+        <span className="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+          <AlertTriangle className="h-7 w-7" aria-hidden="true" />
+        </span>
+        <h2 className="type-title2 text-foreground">{title}</h2>
+        <p className="type-callout mt-3 text-muted-foreground">{message}</p>
+        {error && (
+          <p className="mt-3 max-w-full rounded-lg bg-foreground/[0.04] px-3 py-2 font-mono text-xs break-all text-muted-foreground">
+            {error}
+          </p>
+        )}
         <button
+          type="button"
           onClick={() => window.location.reload()}
-          className="mt-2 px-4 py-2 rounded bg-red-500 text-white hover:bg-red-600 transition cursor-pointer"
+          className="mt-7 inline-flex h-10 items-center rounded-full bg-primary-fill px-5 text-[0.9375rem] font-medium text-primary-foreground transition-transform duration-100 active:scale-[0.97] cursor-pointer"
         >
           {retryLabel}
         </button>

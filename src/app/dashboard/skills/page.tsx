@@ -1,16 +1,29 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useId } from 'react';
 import { useRouter } from 'next/navigation';
-import { Card } from '@/components/ui/card_component';
+import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button_component';
 import { Badge } from '@/components/ui/badge_component';
 import { LoadingSpinner } from '@/components/ui/loading_spinner';
+import { springs } from '@/components/ui/motion';
 import { useSkills } from '@/hooks/useSkills';
 import { useCategory } from '@/hooks/useCategory';
 import { useToast } from '@/hooks/useToast';
+import { cn } from '@/lib/utils';
 import { Skill, SkillLevel } from '@/types/Skill/Skill';
-import { Filter, SortAsc, SortDesc, Grid, List } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, LayoutGrid, List, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
+
+
+import { SegmentedControl } from '@/components/ui/segmented_control';
+const chipClassName = (active: boolean) =>
+  cn(
+    'inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 type-footnote font-medium transition-[background-color,color,transform] duration-200 active:scale-[0.97]',
+    active
+      ? 'bg-primary/10 text-primary dark:bg-primary/15'
+      : 'bg-foreground/[0.05] text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground'
+  );
+
 
 type SortField = 'name' | 'level' | 'yearsExp' | 'category';
 type SortDirection = 'asc' | 'desc';
@@ -118,12 +131,13 @@ export default function SkillsPage() {
     }
   };
 
+
   const getSkillLevelBadge = (level: SkillLevel) => {
     const levelConfig = {
-      [SkillLevel.BEGINNER]: { label: 'Débutant', variant: 'secondary' as const },
-      [SkillLevel.INTERMEDIATE]: { label: 'Intermédiaire', variant: 'default' as const },
-      [SkillLevel.ADVANCED]: { label: 'Avancé', variant: 'outline' as const },
-      [SkillLevel.EXPERT]: { label: 'Expert', variant: 'default' as const },
+      [SkillLevel.BEGINNER]: { label: 'Débutant', variant: 'outline' as const },
+      [SkillLevel.INTERMEDIATE]: { label: 'Intermédiaire', variant: 'secondary' as const },
+      [SkillLevel.ADVANCED]: { label: 'Avancé', variant: 'default' as const },
+      [SkillLevel.EXPERT]: { label: 'Expert', variant: 'solid' as const },
     };
 
     const config = levelConfig[level];
@@ -134,60 +148,83 @@ export default function SkillsPage() {
     );
   };
 
-  const getSkillLevelColor = (level: SkillLevel) => {
-    switch (level) {
-      case SkillLevel.BEGINNER:
-        return 'bg-gray-100 border-gray-300';
-      case SkillLevel.INTERMEDIATE:
-        return 'bg-blue-100 border-blue-300';
-      case SkillLevel.ADVANCED:
-        return 'bg-orange-100 border-orange-300';
-      case SkillLevel.EXPERT:
-        return 'bg-green-100 border-green-300';
-      default:
-        return 'bg-gray-100 border-gray-300';
-    }
-  };
-
   const getCategoryName = (categoryId?: string) => {
     if (!categoryId) return 'Sans catégorie';
     return categories.find(cat => cat.id === categoryId)?.name || 'Catégorie inconnue';
   };
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center min-h-[400px]">
-        <LoadingSpinner size="lg" />
-      </div>
-    );
-  }
+  const sortOptions: { field: SortField; label: string }[] = [
+    { field: 'name', label: 'Nom' },
+    { field: 'level', label: 'Niveau' },
+    { field: 'yearsExp', label: 'Expérience' },
+    { field: 'category', label: 'Catégorie' },
+  ];
+
+  const renderSkillIcon = (skill: Skill) => (
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-foreground/[0.05] text-muted-foreground">
+      {skill.icon ? (
+        <i className={`${skill.icon} text-base`} aria-hidden="true" />
+      ) : (
+        <Sparkles className="h-[18px] w-[18px]" aria-hidden="true" />
+      )}
+    </span>
+  );
+
+  const renderActions = (skill: Skill) => (
+    <div className="flex shrink-0 items-center">
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={`Modifier ${skill.name}`}
+        onClick={() => router.push(`/dashboard/skills/${skill.id}`)}
+      >
+        <Pencil aria-hidden="true" />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={`Supprimer ${skill.name}`}
+        onClick={() => handleDelete(skill.id, skill.name)}
+        disabled={deletingId === skill.id}
+        className="text-destructive hover:bg-destructive/10"
+      >
+        {deletingId === skill.id ? (
+          <LoadingSpinner size="sm" />
+        ) : (
+          <Trash2 aria-hidden="true" />
+        )}
+      </Button>
+    </div>
+  );
+
+  const isFiltered = selectedCategory !== 'all' || selectedLevel !== 'all';
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="w-full">
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Compétences</h1>
-          <p className="text-muted-foreground">
+          <h1 className="type-title1">Compétences</h1>
+          <p className="type-callout mt-2 text-muted-foreground">
             Gérez vos compétences techniques et leur niveau de maîtrise
           </p>
         </div>
-        <Button onClick={() => router.push('/dashboard/skills/new')}>
+        <Button onClick={() => router.push('/dashboard/skills/new')} className="self-start sm:self-auto">
+          <Plus aria-hidden="true" />
           Nouvelle compétence
         </Button>
       </div>
 
       {/* Filtres et options de tri */}
-      <Card className="p-4">
-        <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
-          <div className="flex flex-wrap gap-4 items-center">
+      <div className="mb-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             {/* Filtre par catégorie */}
-            <div className="flex items-center gap-2">
-              <Filter className="w-4 h-4" />
+            <div className="relative">
               <select
-                title='Filtrez par catégorie'
+                aria-label="Filtrer par catégorie"
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="px-3 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className={cn(chipClassName(selectedCategory !== 'all'), 'appearance-none pr-8 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40')}
               >
                 <option value="all">Toutes les catégories</option>
                 {categories.map((category) => (
@@ -196,199 +233,167 @@ export default function SkillsPage() {
                   </option>
                 ))}
               </select>
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-current opacity-60" aria-hidden="true" />
             </div>
 
             {/* Filtre par niveau */}
-            <div className="flex items-center gap-2">
-              <select
-              title='Filtrez par niveau'
+            <div className="max-w-full overflow-x-auto">
+              <SegmentedControl
+                label="Filtrer par niveau"
                 value={selectedLevel}
-                onChange={(e) => setSelectedLevel(e.target.value)}
-                className="px-3 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="all">Tous les niveaux</option>
-                <option value={SkillLevel.BEGINNER}>Débutant</option>
-                <option value={SkillLevel.INTERMEDIATE}>Intermédiaire</option>
-                <option value={SkillLevel.ADVANCED}>Avancé</option>
-                <option value={SkillLevel.EXPERT}>Expert</option>
-              </select>
-            </div>
-
-            {/* Options de tri */}
-            <div className="flex items-center gap-2">
-              <Button
-                variant={sortField === 'name' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => handleSort('name')}
-                className="flex items-center gap-1"
-              >
-                Nom
-                {sortField === 'name' && (
-                  sortDirection === 'asc' ? <SortAsc className="w-3 h-3" /> : <SortDesc className="w-3 h-3" />
-                )}
-              </Button>
-              
-              <Button
-                variant={sortField === 'level' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => handleSort('level')}
-                className="flex items-center gap-1"
-              >
-                Niveau
-                {sortField === 'level' && (
-                  sortDirection === 'asc' ? <SortAsc className="w-3 h-3" /> : <SortDesc className="w-3 h-3" />
-                )}
-              </Button>
-
-              <Button
-                variant={sortField === 'yearsExp' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => handleSort('yearsExp')}
-                className="flex items-center gap-1"
-              >
-                Expérience
-                {sortField === 'yearsExp' && (
-                  sortDirection === 'asc' ? <SortAsc className="w-3 h-3" /> : <SortDesc className="w-3 h-3" />
-                )}
-              </Button>
-
-              <Button
-                variant={sortField === 'category' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => handleSort('category')}
-                className="flex items-center gap-1"
-              >
-                Catégorie
-                {sortField === 'category' && (
-                  sortDirection === 'asc' ? <SortAsc className="w-3 h-3" /> : <SortDesc className="w-3 h-3" />
-                )}
-              </Button>
+                onChange={setSelectedLevel}
+                options={[
+                  { value: 'all', label: 'Tous' },
+                  { value: SkillLevel.BEGINNER, label: 'Débutant' },
+                  { value: SkillLevel.INTERMEDIATE, label: 'Intermédiaire' },
+                  { value: SkillLevel.ADVANCED, label: 'Avancé' },
+                  { value: SkillLevel.EXPERT, label: 'Expert' },
+                ]}
+              />
             </div>
           </div>
 
-          {/* Toggle vue grille/liste */}
-          <div className="flex items-center gap-1 border rounded-md p-1">
-            <Button
-              variant={viewMode === 'grid' ? 'default' : 'ghost'}
-              size="icon"
-              onClick={() => setViewMode('grid')}
-              className="h-8 w-8"
-            >
-              <Grid className="w-4 h-4" />
-            </Button>
-            <Button
-              variant={viewMode === 'list' ? 'default' : 'ghost'}
-              size="icon"
-              onClick={() => setViewMode('list')}
-              className="h-8 w-8"
-            >
-              <List className="w-4 h-4" />
-            </Button>
-          </div>
+          {/* Bascule vue grille/liste */}
+          <SegmentedControl<ViewMode>
+            label="Affichage"
+            value={viewMode}
+            onChange={setViewMode}
+            options={[
+              { value: 'grid', label: <LayoutGrid className="h-4 w-4" aria-hidden="true" />, ariaLabel: 'Grille' },
+              { value: 'list', label: <List className="h-4 w-4" aria-hidden="true" />, ariaLabel: 'Liste' },
+            ]}
+          />
         </div>
 
-        {/* Compteur de résultats */}
-        <div className="mt-4 text-sm text-muted-foreground">
-          {sortedAndFilteredSkills.length} compétence{sortedAndFilteredSkills.length > 1 ? 's' : ''} 
-          {selectedCategory !== 'all' || selectedLevel !== 'all' ? ' (filtrée)' : ''}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Options de tri */}
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Trier par">
+            <span className="type-footnote mr-1 text-muted-foreground">Trier par</span>
+            {sortOptions.map(({ field, label }) => {
+              const active = sortField === field;
+              return (
+                <button
+                  key={field}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleSort(field)}
+                  className={chipClassName(active)}
+                >
+                  {label}
+                  {active && (
+                    sortDirection === 'asc'
+                      ? <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                      : <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  {active && <span className="sr-only">{sortDirection === 'asc' ? '(croissant)' : '(décroissant)'}</span>}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Compteur de résultats */}
+          {!loading && (
+            <p className="type-footnote tabular-nums text-muted-foreground" aria-live="polite">
+              {sortedAndFilteredSkills.length} compétence{sortedAndFilteredSkills.length > 1 ? 's' : ''}
+              {isFiltered ? ' (filtrée)' : ''}
+            </p>
+          )}
         </div>
-      </Card>
+      </div>
 
       {/* Liste des compétences */}
-      {sortedAndFilteredSkills.length === 0 ? (
-        <Card className="p-8 text-center">
-          <div className="space-y-3">
-            <h3 className="text-lg font-medium">
-              {skills.length === 0 ? 'Aucune compétence' : 'Aucun résultat'}
-            </h3>
-            <p className="text-muted-foreground">
-              {skills.length === 0 
-                ? 'Commencez par créer votre première compétence'
-                : 'Essayez de modifier vos filtres'
-              }
-            </p>
-            {skills.length === 0 && (
-              <Button onClick={() => router.push('/dashboard/skills/new')}>
-                Créer une compétence
-              </Button>
-            )}
-          </div>
-        </Card>
-      ) : (
-        <div className={viewMode === 'grid' 
-          ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6' 
-          : 'space-y-4'
-        }>
+      {loading ? (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Chargement des compétences">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="surface-card p-5">
+              <div className="flex items-center gap-3">
+                <div className="skeleton h-9 w-9 rounded-full" />
+                <div className="skeleton h-4 w-32" />
+              </div>
+              <div className="mt-4 flex gap-2">
+                <div className="skeleton h-5 w-20 rounded-full" />
+                <div className="skeleton h-5 w-24 rounded-full" />
+              </div>
+              <div className="skeleton mt-4 h-3 w-full" />
+            </div>
+          ))}
+          <span className="sr-only">Chargement…</span>
+        </div>
+      ) : sortedAndFilteredSkills.length === 0 ? (
+        <div className="surface-card flex flex-col items-center px-6 py-12 text-center">
+          <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-foreground/[0.05] text-muted-foreground">
+            <Sparkles className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <p className="type-headline">
+            {skills.length === 0 ? 'Aucune compétence' : 'Aucun résultat'}
+          </p>
+          <p className="type-callout mt-1 text-muted-foreground">
+            {skills.length === 0
+              ? 'Commencez par créer votre première compétence'
+              : 'Essayez de modifier vos filtres'
+            }
+          </p>
+          {skills.length === 0 && (
+            <Button className="mt-5" onClick={() => router.push('/dashboard/skills/new')}>
+              <Plus aria-hidden="true" />
+              Créer une compétence
+            </Button>
+          )}
+        </div>
+      ) : viewMode === 'grid' ? (
+        <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {sortedAndFilteredSkills.map((skill) => (
-            <Card 
-              key={skill.id} 
-              className={`${viewMode === 'grid' 
-                ? `p-6 border-l-4 ${getSkillLevelColor(skill.level)}` 
-                : 'p-4'
-              }`}
-            >
-              <div className={viewMode === 'grid' ? 'space-y-4' : 'flex items-center justify-between'}>
-                <div className={viewMode === 'grid' ? 'flex items-start justify-between' : 'flex items-center gap-4'}>
-                  <div className={viewMode === 'grid' ? 'space-y-1' : 'flex items-center gap-4'}>
-                    <div className="flex items-center gap-2">
-                      {skill.icon && (
-                        <i className={`${skill.icon} text-lg`} />
-                      )}
-                      <h3 className="font-semibold text-lg">{skill.name}</h3>
-                    </div>
-                    
-                    <div className="flex items-center gap-2">
-                      {getSkillLevelBadge(skill.level)}
-                      <Badge variant="outline" className="text-xs">
-                        {getCategoryName(skill.category?.id)}
-                      </Badge>
-                    </div>
-                  </div>
+            <li key={skill.id} className="surface-card flex flex-col p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  {renderSkillIcon(skill)}
+                  <h3 className="type-headline truncate">{skill.name}</h3>
                 </div>
+                <div className="-mr-2 -mt-1">{renderActions(skill)}</div>
+              </div>
 
-                {viewMode === 'grid' && (
-                  <>
-                    {skill.yearsExp && (
-                      <div className="text-sm text-muted-foreground">
-                        <strong>{skill.yearsExp}</strong> année{skill.yearsExp > 1 ? 's' : ''} d'expérience
-                      </div>
-                    )}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {getSkillLevelBadge(skill.level)}
+                <Badge variant="outline">
+                  {getCategoryName(skill.category?.id)}
+                </Badge>
+              </div>
 
-                    {skill.description && (
-                      <p className="text-sm text-muted-foreground line-clamp-2">
-                        {skill.description}
-                      </p>
-                    )}
-                  </>
-                )}
+              {skill.description && (
+                <p className="type-callout mt-3 line-clamp-2 text-muted-foreground">
+                  {skill.description}
+                </p>
+              )}
 
-                <div className={viewMode === 'grid' ? 'flex gap-2 pt-2' : 'flex gap-2'}>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => router.push(`/dashboard/skills/${skill.id}`)}
-                    className={viewMode === 'grid' ? 'flex-1' : ''}
-                  >
-                    Modifier
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleDelete(skill.id, skill.name)}
-                    disabled={deletingId === skill.id}
-                    className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                  >
-                    {deletingId === skill.id ? (
-                      <LoadingSpinner size="sm" />
-                    ) : (
-                      'Supprimer'
-                    )}
-                  </Button>
+              {skill.yearsExp && (
+                <p className="type-footnote mt-auto pt-3 tabular-nums text-tertiary-foreground">
+                  {skill.yearsExp} année{skill.yearsExp > 1 ? 's' : ''} d&apos;expérience
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul className="surface-card divide-y divide-hairline overflow-hidden">
+          {sortedAndFilteredSkills.map((skill) => (
+            <li key={skill.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
+              <div className="flex min-w-0 items-center gap-3">
+                {renderSkillIcon(skill)}
+                <div className="min-w-0">
+                  <p className="type-headline truncate">{skill.name}</p>
+                  <p className="type-footnote truncate text-muted-foreground">
+                    {getCategoryName(skill.category?.id)}
+                    {skill.yearsExp ? <span className="tabular-nums"> · {skill.yearsExp} an{skill.yearsExp > 1 ? 's' : ''}</span> : null}
+                  </p>
                 </div>
               </div>
-            </Card>
+              <div className="flex shrink-0 items-center gap-2">
+                {getSkillLevelBadge(skill.level)}
+                {renderActions(skill)}
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

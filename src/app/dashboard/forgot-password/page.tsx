@@ -2,14 +2,13 @@
 
 import { useState } from 'react';
 import { useRouter } from "next/navigation";
-import { motion } from 'framer-motion';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card_component';
 import { Input } from '@/components/ui/form/input_component';
 import { Button } from '@/components/ui/button_component';
+import { Reveal } from '@/components/ui/motion';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowLeft, Mail, Send } from 'lucide-react';
+import { ArrowLeft, MailCheck } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { AuthService } from '@/services/auth.service';
 import Link from 'next/link';
@@ -19,6 +18,29 @@ const formSchema = z.object({
 });
 
 type FormValues = z.infer<typeof formSchema>;
+
+/** Cadre commun des écrans d'authentification : une carte centrée sur le fond groupé. */
+function AuthFrame({ children, footer }: { children: React.ReactNode; footer?: React.ReactNode }) {
+  return (
+    <main className="flex min-h-screen w-full items-center justify-center bg-muted px-4 py-12">
+      <Reveal immediate className="w-full max-w-sm">
+        <div className="surface-card p-8">{children}</div>
+        {footer && <div className="mt-6 flex justify-center">{footer}</div>}
+      </Reveal>
+    </main>
+  );
+}
+
+function Monogram() {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-12 w-12 items-center justify-center rounded-[0.75rem] bg-foreground text-[1.0625rem] font-semibold tracking-[-0.01em] text-background"
+    >
+      CS
+    </span>
+  );
+}
 
 export default function ForgotPasswordPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -54,123 +76,84 @@ export default function ForgotPasswordPage() {
     }
   }
 
+  const backToLogin = (
+    <Link
+      href="/dashboard/login"
+      className="inline-flex items-center gap-1 type-footnote text-primary hover:underline underline-offset-2"
+    >
+      <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+      Retour à la connexion
+    </Link>
+  );
+
   if (isEmailSent) {
     return (
-      <div className="min-h-screen w-full bg-gradient-to-br from-slate-900 to-slate-800 flex items-center justify-center p-4">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="w-full max-w-md"
-        >
-          <Card className="border-0 shadow-lg">
-            <CardHeader className="text-center">
-              <div className="flex justify-center mb-4">
-                <div className="w-16 h-16 rounded-full bg-green-600 flex items-center justify-center">
-                  <Send className="w-8 h-8 text-white" />
-                </div>
-              </div>
-              <CardTitle className="text-2xl">Email envoyé</CardTitle>
-              <CardDescription>
-                Si un compte existe avec l'adresse <strong>{getValues('email')}</strong>, 
-                vous recevrez un email avec un lien pour réinitialiser votre mot de passe.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  Vérifiez votre boîte de réception et vos spams.
-                  Le lien sera valide pendant 2 heures.
-                </p>
-              </div>
-            </CardContent>
-            <CardFooter className="flex flex-col space-y-2">
-              <Link href="/dashboard/login" className="w-full">
-                <Button variant="outline" className="w-full">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Retour à la connexion
-                </Button>
-              </Link>
-              <Button 
-                variant="ghost" 
-                onClick={() => setIsEmailSent(false)}
-                className="w-full text-sm"
-              >
-                Renvoyer un email
-              </Button>
-            </CardFooter>
-          </Card>
-        </motion.div>
-      </div>
+      <AuthFrame>
+        <div className="flex flex-col items-center text-center" role="status">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-success/10 text-success dark:bg-success/15">
+            <MailCheck className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <h1 className="mt-5 type-title2">Email envoyé</h1>
+          <p className="mt-2 type-callout text-muted-foreground">
+            Si un compte existe avec l&apos;adresse{' '}
+            <span className="font-medium text-foreground break-all">{getValues('email')}</span>, vous recevrez
+            un email avec un lien pour réinitialiser votre mot de passe.
+          </p>
+          <p className="mt-3 type-footnote text-tertiary-foreground">
+            Vérifiez votre boîte de réception et vos spams. Le lien sera valide pendant 2 heures.
+          </p>
+        </div>
+
+        <div className="mt-8 flex flex-col gap-2">
+          <Button asChild size="lg" variant="secondary" className="w-full">
+            <Link href="/dashboard/login">
+              <ArrowLeft aria-hidden="true" />
+              Retour à la connexion
+            </Link>
+          </Button>
+          <Button variant="ghost" onClick={() => setIsEmailSent(false)} className="w-full">
+            Renvoyer un email
+          </Button>
+        </div>
+      </AuthFrame>
     );
   }
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-br from-slate-900 to-slate-800 flex items-center justify-center p-4">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="w-full max-w-md"
-      >
-        <div className="text-center mb-8">
-          <div className="flex justify-center mb-6">
-            <div className="w-16 h-16 rounded-full bg-blue-600 flex items-center justify-center">
-              <Mail className="w-8 h-8 text-white" />
-            </div>
-          </div>
-          <h1 className="text-3xl font-bold text-white mb-2">Mot de passe oublié</h1>
-          <p className="text-slate-400">
-            Entrez votre adresse email pour recevoir un lien de réinitialisation
-          </p>
+    <AuthFrame footer={backToLogin}>
+      <div className="flex flex-col items-center text-center">
+        <Monogram />
+        <h1 className="mt-5 type-title2">Mot de passe oublié</h1>
+        <p className="mt-1.5 type-callout text-muted-foreground">
+          Entrez votre adresse email : nous vous enverrons un lien pour réinitialiser votre mot de passe.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5">
+        <div>
+          <label className="mb-1.5 block type-footnote font-medium" htmlFor="email">
+            Adresse email
+          </label>
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            placeholder="votre@email.com"
+            aria-invalid={errors.email ? true : undefined}
+            aria-describedby={errors.email ? 'email-error' : undefined}
+            {...register("email")}
+            disabled={isSubmitting}
+          />
+          {errors.email && (
+            <p id="email-error" className="mt-1.5 type-footnote text-destructive">{errors.email.message}</p>
+          )}
         </div>
 
-        <Card className="border-0 shadow-lg">
-          <CardHeader>
-            <CardTitle>Réinitialiser le mot de passe</CardTitle>
-            <CardDescription>
-              Nous vous enverrons un email avec les instructions pour réinitialiser votre mot de passe
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-              <div>
-                <label className="block text-sm font-medium mb-1" htmlFor="email">
-                  Adresse email
-                </label>
-                <div className="relative">
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="votre@email.com"
-                    {...register("email")}
-                    className="pl-10"
-                    disabled={isSubmitting}
-                  />
-                  <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                </div>
-                {errors.email && (
-                  <p className="text-xs text-red-500 mt-1">{errors.email.message}</p>
-                )}
-              </div>
-
-              <Button
-                type="submit"
-                className="w-full bg-blue-600 hover:bg-blue-700"
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? 'Envoi en cours...' : 'Envoyer le lien de réinitialisation'}
-              </Button>
-            </form>
-          </CardContent>
-          <CardFooter className="flex justify-center">
-            <Link href="/dashboard/login" className="text-sm text-blue-600 hover:underline flex items-center">
-              <ArrowLeft className="w-4 h-4 mr-1" />
-              Retour à la connexion
-            </Link>
-          </CardFooter>
-        </Card>
-      </motion.div>
-    </div>
+        <Button type="submit" size="lg" className="mt-2 w-full" disabled={isSubmitting}>
+          {isSubmitting ? 'Envoi en cours…' : 'Envoyer le lien'}
+        </Button>
+      </form>
+    </AuthFrame>
   );
 }

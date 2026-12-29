@@ -5,14 +5,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useProjects } from "@/hooks/useProjects";
 
-import { Table } from "@radix-ui/themes";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card_component";
 import { Button } from "@/components/ui/button_component";
 import { Input } from "@/components/ui/form/input_component";
 import { Badge } from "@/components/ui/badge_component";
@@ -20,20 +12,20 @@ import { DropdownMenu } from "@radix-ui/themes";
 import {
   Plus,
   Search,
-  Filter,
-  MoreVertical,
+  MoreHorizontal,
   Edit,
   Trash2,
   Eye,
   ArrowUpDown,
   Star,
+  FolderOpen,
 } from "lucide-react";
 import { Checkbox } from "@radix-ui/themes";
 import { useToast } from "@/hooks/useToast";
 
 import { Project } from "@/types/Project/Project";
 import { ProjectRequest } from "@/types/Project/ProjectRequest";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import Image from "next/image";
 
 export default function ProjectsPage() {
@@ -193,276 +185,367 @@ export default function ProjectsPage() {
     }
   });
 
+  const statusLabel: Record<string, string> = {
+    PUBLISHED: "Publié",
+    DRAFT: "Brouillon",
+    ARCHIVED: "Archivé",
+    IN_PROGRESS: "En cours",
+    PLANNED: "Prévu",
+    COMPLETED: "Terminé",
+  };
+  const statusVariant = (status: string) =>
+    status === "PUBLISHED" || status === "COMPLETED"
+      ? "success"
+      : status === "IN_PROGRESS"
+      ? "default"
+      : status === "DRAFT" || status === "PLANNED"
+      ? "secondary"
+      : "outline";
+
+  const ariaSort = (field: keyof Project) =>
+    sortField === field ? (sortDirection === "asc" ? "ascending" : "descending") : "none";
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-3xl font-bold tracking-tight">
-          Gestion des Projets
-        </h2>
-        <Button onClick={() => router.push("/dashboard/projects/new")}>
-          <Plus className="mr-2 h-4 w-4" />
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="type-title1">Gestion des Projets</h1>
+          <p className="type-callout mt-2 text-muted-foreground">
+            Gérez vos projets, modifiez ou supprimez du contenu
+          </p>
+        </div>
+        <Button onClick={() => router.push("/dashboard/projects/new")} className="self-start sm:self-auto">
+          <Plus aria-hidden="true" />
           Nouveau Projet
         </Button>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Projets du Portfolio</CardTitle>
-          <CardDescription>
-            Gérez vos projets, modifiez ou supprimez du contenu
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col md:flex-row gap-4 mb-6">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-              <Input
-                placeholder="Rechercher des projets..."
-                className="pl-10"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
-
-            <div className="flex gap-2">
-              {selectedProjects.length > 0 && (
-                <Button
-                  variant="destructive"
-                  onClick={handleBulkDelete}
-                  disabled={loading}
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Supprimer ({selectedProjects.length})
-                </Button>
-              )}
-              <DropdownMenu.Root>
-                <DropdownMenu.Trigger>
-                  <Button variant="outline">
-                    <Filter className="mr-2 h-4 w-4" />
-                    {categoryFilter || "Toutes les catégories"}
-                  </Button>
-                </DropdownMenu.Trigger>
-                <DropdownMenu.Content align="end">
-                  <DropdownMenu.Item onClick={() => setCategoryFilter(null)}>
-                    Toutes les catégories
-                  </DropdownMenu.Item>
-                  {categories.map((category) => (
-                    <DropdownMenu.Item
-                      key={category?.id}
-                      onClick={() => setCategoryFilter(category?.name ?? null)}
-                    >
-                      {category?.name}
-                    </DropdownMenu.Item>
-                  ))}
-                </DropdownMenu.Content>
-              </DropdownMenu.Root>
-            </div>
+      {/* Barre d'outils : recherche, filtres, actions groupées */}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center">
+          <div className="relative flex-1">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-tertiary-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              aria-label="Rechercher des projets"
+              placeholder="Rechercher des projets..."
+              className="rounded-full pl-10"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
           </div>
-
-          {loading ? (
-            <div className="flex justify-center p-6">
-              <div className="h-10 w-10 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
-            </div>
-          ) : error ? (
-            <div className="text-center p-6 text-red-500">
-              Une erreur est survenue lors du chargement des projets
-            </div>
-          ) : sortedProjects.length === 0 ? (
-            <div className="text-center p-6 text-muted-foreground">
-              Aucun projet trouvé
-            </div>
-          ) : (
-            <div className="rounded-md border">
-              <Table.Root>
-                <Table.Header>
-                  <Table.Row>
-                    <Table.Cell className="w-12">
-                      <Checkbox
-                        checked={
-                          selectedProjects.length > 0 &&
-                          selectedProjects.length === filteredProjects.length
-                        }
-                        onCheckedChange={handleSelectAll}
-                      />
-                    </Table.Cell>
-                    <Table.Cell className="w-16"></Table.Cell>
-                    <Table.Cell
-                      className="cursor-pointer"
-                      onClick={() => handleSort("title")}
-                    >
-                      <div className="flex items-center gap-1">
-                        Titre
-                        <ArrowUpDown className="h-4 w-4" />
-                      </div>
-                    </Table.Cell>
-                    <Table.Cell>Catégorie</Table.Cell>
-                    <Table.Cell
-                      className="cursor-pointer"
-                      onClick={() => handleSort("startDate")}
-                    >
-                      <div className="flex items-center gap-1">
-                        Date
-                        <ArrowUpDown className="h-4 w-4" />
-                      </div>
-                    </Table.Cell>
-                    <Table.Cell>Technologies</Table.Cell>
-                    <Table.Cell>Statut</Table.Cell>
-                    <Table.Cell className="text-right">Actions</Table.Cell>
-                  </Table.Row>
-                </Table.Header>
-                <Table.Body>
-                  {sortedProjects.map((project) => (
-                    <Table.Row key={project.id}>
-                      <Table.Cell>
-                        <Checkbox
-                          checked={selectedProjects.includes(project.id)}
-                          onCheckedChange={(checked) =>
-                            handleSelectProject(project.id, checked as boolean)
-                          }
-                        />
-                      </Table.Cell>
-                      <Table.Cell>
-                        {project.image && (
-                          <div className="h-12 w-12 overflow-hidden rounded">
-                            <Image
-                              width={48}
-                              height={48}
-                              src={project.image}
-                              alt={project.title}
-                              className="h-full w-full object-cover"
-                            />
-                          </div>
-                        )}
-                      </Table.Cell>
-                      <Table.Cell>
-                        <div className="flex items-center gap-2">
-                          <div>
-                            <div className="font-medium">{project.title}</div>
-                            <div className="text-sm text-muted-foreground line-clamp-1">
-                              {project.description}
-                            </div>
-                          </div>
-                          {project.featured && (
-                            <Star className="h-4 w-4 text-yellow-500" />
-                          )}
-                        </div>
-                      </Table.Cell>
-                      <Table.Cell>{project.category?.name}</Table.Cell>
-                      <Table.Cell>
-                        {project.startDate && formatDate(project.startDate)}
-                        {project.endDate && ` - ${formatDate(project.endDate)}`}
-                      </Table.Cell>
-                      <Table.Cell>
-                        <div className="flex flex-wrap gap-1">
-                          {project.technologies &&
-                            project.technologies
-                              .split(",")
-                              .slice(0, 2)
-                              .map((tech) => (
-                                <Badge
-                                  key={tech.trim()}
-                                  variant="secondary"
-                                  className="text-xs"
-                                >
-                                  {tech.trim()}
-                                </Badge>
-                              ))}
-
-                          {project.technologies &&
-                            project.technologies.split(",").length > 2 && (
-                              <Badge variant="outline" className="text-xs">
-                                +{project.technologies.split(",").length - 2}
-                              </Badge>
-                            )}
-                        </div>
-                      </Table.Cell>
-                      <Table.Cell>
-                        <Badge
-                          variant={
-                            project.status === "PUBLISHED" ||
-                            project.status === "COMPLETED"
-                              ? "default"
-                              : project.status === "DRAFT" ||
-                                project.status === "PLANNED"
-                              ? "secondary"
-                              : "outline"
-                          }
-                        >
-                          {project.status === "PUBLISHED" && "Publié"}
-                          {project.status === "DRAFT" && "Brouillon"}
-                          {project.status === "ARCHIVED" && "Archivé"}
-                          {project.status === "IN_PROGRESS" && "En cours"}
-                          {project.status === "PLANNED" && "Prévu"}
-                          {project.status === "COMPLETED" && "Terminé"}
-                        </Badge>
-                      </Table.Cell>
-                      <Table.Cell className="text-right">
-                        <DropdownMenu.Root
-                          open={openMenuId === project.id}
-                          onOpenChange={(open) =>
-                            setOpenMenuId(open ? project.id : null)
-                          }
-                        >
-                          <DropdownMenu.Trigger>
-                            <Button variant="ghost" size="icon">
-                              <MoreVertical className="h-4 w-4" />
-                              <span className="sr-only">Actions</span>
-                            </Button>
-                          </DropdownMenu.Trigger>
-                          <DropdownMenu.Content align="end">
-                            <DropdownMenu.Item
-                              onSelect={() => {
-                                setOpenMenuId(null); // ferme le menu
-                                router.push(
-                                  `/dashboard/projects/${project.slug}`
-                                );
-                              }}
-                            >
-                              <Eye className="mr-2 h-4 w-4" />
-                              Voir
-                            </DropdownMenu.Item>
-                            <DropdownMenu.Item
-                              onSelect={() => {
-                                setOpenMenuId(null); // ferme le menu
-                                router.push(
-                                  `/dashboard/projects/${project.slug}`
-                                );
-                              }}
-                            >
-                              <Edit className="mr-2 h-4 w-4" />
-                              Modifier
-                            </DropdownMenu.Item>
-                            <DropdownMenu.Item
-                              onSelect={() =>
-                                handleToggleFeatured(
-                                  project,
-                                  project.featured || false
-                                )
-                              }
-                            >
-                              <Star className="mr-2 h-4 w-4" />
-                              {project.featured
-                                ? "Retirer des favoris"
-                                : "Mettre en avant"}
-                            </DropdownMenu.Item>
-                            <DropdownMenu.Item
-                              className="text-red-600"
-                              onSelect={() => handleDelete(project.id)}
-                            >
-                              <Trash2 className="mr-2 h-4 w-4" />
-                              Supprimer
-                            </DropdownMenu.Item>
-                          </DropdownMenu.Content>
-                        </DropdownMenu.Root>
-                      </Table.Cell>
-                    </Table.Row>
-                  ))}
-                </Table.Body>
-              </Table.Root>
-            </div>
+          {selectedProjects.length > 0 && (
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={handleBulkDelete}
+              disabled={loading}
+              className="self-start md:self-auto"
+            >
+              <Trash2 aria-hidden="true" />
+              Supprimer ({selectedProjects.length})
+            </Button>
           )}
-        </CardContent>
-      </Card>
+        </div>
+
+        {categories.length > 0 && (
+          <div
+            className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+            role="group"
+            aria-label="Filtrer par catégorie"
+          >
+            <FilterChip active={!categoryFilter} onClick={() => setCategoryFilter(null)}>
+              Toutes les catégories
+            </FilterChip>
+            {categories.map((category) => (
+              <FilterChip
+                key={category?.id}
+                active={categoryFilter === category?.name}
+                onClick={() => setCategoryFilter(category?.name ?? null)}
+              >
+                {category?.name}
+              </FilterChip>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="surface-card overflow-hidden">
+        {loading ? (
+          <div className="divide-y divide-hairline" role="status" aria-label="Chargement des projets">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="flex items-center gap-4 px-5 py-3.5">
+                <div className="skeleton h-10 w-10 rounded-lg" />
+                <div className="flex-1 space-y-2">
+                  <div className="skeleton h-4 w-1/3" />
+                  <div className="skeleton h-3 w-2/3" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : error ? (
+          <div className="px-5 py-12 text-center" role="alert">
+            <p className="type-callout text-destructive">
+              Une erreur est survenue lors du chargement des projets
+            </p>
+          </div>
+        ) : sortedProjects.length === 0 ? (
+          <div className="flex flex-col items-center px-5 py-14 text-center">
+            <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-foreground/[0.05] text-muted-foreground">
+              <FolderOpen className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <p className="type-headline">Aucun projet trouvé</p>
+            <p className="type-callout mt-1 text-muted-foreground">
+              Modifiez la recherche ou créez un nouveau projet.
+            </p>
+            <Button
+              variant="tinted"
+              size="sm"
+              className="mt-5"
+              onClick={() => router.push("/dashboard/projects/new")}
+            >
+              <Plus aria-hidden="true" />
+              Nouveau Projet
+            </Button>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-hairline">
+                  <th scope="col" className="w-12 py-3 pl-5 pr-2">
+                    <Checkbox
+                      aria-label="Sélectionner tous les projets"
+                      checked={
+                        selectedProjects.length > 0 &&
+                        selectedProjects.length === filteredProjects.length
+                      }
+                      onCheckedChange={handleSelectAll}
+                    />
+                  </th>
+                  <th scope="col" className="w-14 px-2 py-3">
+                    <span className="sr-only">Image</span>
+                  </th>
+                  <th scope="col" aria-sort={ariaSort("title")} className="px-3 py-3">
+                    <SortButton onClick={() => handleSort("title")}>Titre</SortButton>
+                  </th>
+                  <th scope="col" className="type-footnote px-3 py-3 font-medium text-muted-foreground">
+                    Catégorie
+                  </th>
+                  <th scope="col" aria-sort={ariaSort("startDate")} className="px-3 py-3">
+                    <SortButton onClick={() => handleSort("startDate")}>Date</SortButton>
+                  </th>
+                  <th scope="col" className="type-footnote hidden px-3 py-3 font-medium text-muted-foreground lg:table-cell">
+                    Technologies
+                  </th>
+                  <th scope="col" className="type-footnote px-3 py-3 font-medium text-muted-foreground">
+                    Statut
+                  </th>
+                  <th scope="col" className="py-3 pl-3 pr-5 text-right">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-hairline">
+                {sortedProjects.map((project) => (
+                  <tr
+                    key={project.id}
+                    className="transition-colors hover:bg-foreground/[0.03]"
+                  >
+                    <td className="py-3 pl-5 pr-2 align-middle">
+                      <Checkbox
+                        aria-label={`Sélectionner ${project.title}`}
+                        checked={selectedProjects.includes(project.id)}
+                        onCheckedChange={(checked) =>
+                          handleSelectProject(project.id, checked as boolean)
+                        }
+                      />
+                    </td>
+                    <td className="px-2 py-3 align-middle">
+                      {project.image ? (
+                        <div className="h-10 w-10 overflow-hidden rounded-lg border border-hairline">
+                          <Image
+                            width={48}
+                            height={48}
+                            src={project.image}
+                            alt={project.title}
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                      ) : (
+                        <div className="h-10 w-10 rounded-lg bg-foreground/[0.05]" aria-hidden="true" />
+                      )}
+                    </td>
+                    <td className="max-w-[320px] px-3 py-3 align-middle">
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => router.push(`/dashboard/projects/${project.slug}`)}
+                          className="type-callout truncate text-left font-medium text-foreground hover:text-primary focus-visible:outline-none focus-visible:underline cursor-pointer"
+                        >
+                          {project.title}
+                        </button>
+                        {project.featured && (
+                          <Star
+                            className="h-3.5 w-3.5 shrink-0 fill-current text-warning"
+                            aria-label="Mis en avant"
+                          />
+                        )}
+                      </div>
+                      <p className="type-footnote line-clamp-1 text-muted-foreground">
+                        {project.description}
+                      </p>
+                    </td>
+                    <td className="type-footnote px-3 py-3 align-middle text-muted-foreground">
+                      {project.category?.name}
+                    </td>
+                    <td className="type-footnote whitespace-nowrap px-3 py-3 align-middle tabular-nums text-muted-foreground">
+                      {project.startDate && formatDate(project.startDate)}
+                      {project.endDate && ` - ${formatDate(project.endDate)}`}
+                    </td>
+                    <td className="hidden px-3 py-3 align-middle lg:table-cell">
+                      <div className="flex flex-wrap gap-1">
+                        {project.technologies &&
+                          project.technologies
+                            .split(",")
+                            .slice(0, 2)
+                            .map((tech) => (
+                              <Badge key={tech.trim()} variant="secondary">
+                                {tech.trim()}
+                              </Badge>
+                            ))}
+
+                        {project.technologies &&
+                          project.technologies.split(",").length > 2 && (
+                            <Badge variant="outline" className="tabular-nums">
+                              +{project.technologies.split(",").length - 2}
+                            </Badge>
+                          )}
+                      </div>
+                    </td>
+                    <td className="px-3 py-3 align-middle">
+                      <Badge variant={statusVariant(project.status)}>
+                        {statusLabel[project.status]}
+                      </Badge>
+                    </td>
+                    <td className="py-3 pl-3 pr-5 text-right align-middle">
+                      <DropdownMenu.Root
+                        open={openMenuId === project.id}
+                        onOpenChange={(open) =>
+                          setOpenMenuId(open ? project.id : null)
+                        }
+                      >
+                        <DropdownMenu.Trigger>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Actions pour ${project.title}`}
+                            className="text-muted-foreground hover:text-foreground"
+                          >
+                            <MoreHorizontal aria-hidden="true" />
+                          </Button>
+                        </DropdownMenu.Trigger>
+                        <DropdownMenu.Content align="end" variant="soft" color="gray" sideOffset={4} className="min-w-48">
+                          <DropdownMenu.Item
+                            className="flex items-center gap-2"
+                            onSelect={() => {
+                              setOpenMenuId(null); // ferme le menu
+                              router.push(
+                                `/dashboard/projects/${project.slug}`
+                              );
+                            }}
+                          >
+                            <Eye className="h-4 w-4" aria-hidden="true" />
+                            Voir
+                          </DropdownMenu.Item>
+                          <DropdownMenu.Item
+                            className="flex items-center gap-2"
+                            onSelect={() => {
+                              setOpenMenuId(null); // ferme le menu
+                              router.push(
+                                `/dashboard/projects/${project.slug}`
+                              );
+                            }}
+                          >
+                            <Edit className="h-4 w-4" aria-hidden="true" />
+                            Modifier
+                          </DropdownMenu.Item>
+                          <DropdownMenu.Item
+                            className="flex items-center gap-2"
+                            onSelect={() =>
+                              handleToggleFeatured(
+                                project,
+                                project.featured || false
+                              )
+                            }
+                          >
+                            <Star className="h-4 w-4" aria-hidden="true" />
+                            {project.featured
+                              ? "Retirer des favoris"
+                              : "Mettre en avant"}
+                          </DropdownMenu.Item>
+                          <DropdownMenu.Separator />
+                          <DropdownMenu.Item
+                            color="red"
+                            className="flex items-center gap-2"
+                            onSelect={() => handleDelete(project.id)}
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                            Supprimer
+                          </DropdownMenu.Item>
+                        </DropdownMenu.Content>
+                      </DropdownMenu.Root>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
+  );
+}
+
+function FilterChip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        "h-8 shrink-0 cursor-pointer rounded-full px-3.5 text-[0.8125rem] font-medium transition-[background-color,color,transform] duration-200 active:scale-[0.97]",
+        "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
+        active
+          ? "bg-foreground text-background"
+          : "bg-foreground/[0.05] text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground"
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+function SortButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="type-footnote -mx-1.5 inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
+    >
+      {children}
+      <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
+    </button>
   );
 }

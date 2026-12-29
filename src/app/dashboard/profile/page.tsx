@@ -4,7 +4,6 @@ import { useState, useRef, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card_component';
 import { Button } from '@/components/ui/button_component';
 import { Badge } from '@/components/ui/badge_component';
 import { LoadingSpinner } from '@/components/ui/loading_spinner';
@@ -12,22 +11,105 @@ import { useUser } from '@/hooks/useUser';
 import { useToast } from '@/hooks/useToast';
 import { UserRequest } from '@/types/User/UserRequest';
 import {
-  User,
-  Mail,
-  Phone,
-  MapPin,
+  ChevronRight,
+  FileText,
+  Github,
   Globe,
   Linkedin,
-  Github,
   Twitter,
   Upload,
+  User,
   X,
-  Save,
-  Camera,
-  FileText
+  type LucideIcon,
 } from 'lucide-react';
 import { Input } from '@/components/ui/form/input_component';
+import { Textarea } from '@/components/ui/form/textarea_component';
 import Image from 'next/image';
+
+/** Groupe de réglages : titre et description au-dessus d'une carte groupée. */
+function SettingsSection({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id: string;
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section aria-labelledby={id} className="space-y-3">
+      <div className="px-1">
+        <h2 id={id} className="type-headline">{title}</h2>
+        {description && <p className="mt-0.5 type-footnote text-muted-foreground">{description}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Champ avec libellé au-dessus et message d'erreur dessous. */
+function Field({
+  id,
+  label,
+  error,
+  hint,
+  className,
+  children,
+}: {
+  id: string;
+  label: string;
+  error?: string;
+  hint?: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="mb-1.5 block type-footnote font-medium">
+        {label}
+      </label>
+      {children}
+      {error ? (
+        <p id={`${id}-error`} className="mt-1.5 type-footnote text-destructive">{error}</p>
+      ) : hint ? (
+        <p className="mt-1.5 type-footnote text-tertiary-foreground">{hint}</p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Ligne de réglage : libellé à gauche, champ à droite (empilés sur mobile). */
+function SettingsRow({
+  id,
+  label,
+  icon: Icon,
+  error,
+  children,
+}: {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  error?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid gap-x-4 gap-y-1.5 px-5 py-3.5 sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:items-center">
+      <label htmlFor={id} className="flex items-center gap-2 type-callout font-medium">
+        <Icon className="h-4 w-4 shrink-0 text-tertiary-foreground" aria-hidden="true" />
+        {label}
+      </label>
+      <div>
+        {children}
+        {error && <p id={`${id}-error`} className="mt-1.5 type-footnote text-destructive">{error}</p>}
+      </div>
+    </div>
+  );
+}
+
+const errorProps = (id: string, error?: { message?: string }) =>
+  error ? { 'aria-invalid': true as const, 'aria-describedby': `${id}-error` } : {};
 
 const profileSchema = z.object({
   name: z.string().min(2, 'Le nom doit contenir au moins 2 caractères'),
@@ -235,463 +317,275 @@ export default function ProfilePage() {
 
   if (loading && !user) {
     return (
-      <div className="flex justify-center items-center min-h-[400px]">
+      <div className="flex min-h-[400px] items-center justify-center">
         <LoadingSpinner size="lg" />
       </div>
     );
   }
 
+  const isAdmin = user?.role?.toString() === 'ADMIN';
+
+  const resumeRows = [
+    {
+      key: 'en',
+      label: 'CV en anglais',
+      currentUrl: user?.resumeUrl,
+      selected: selectedResume,
+      inputRef: resumeInputRef,
+      onChange: handleResumeChange,
+      onRemove: handleRemoveResume,
+      uploadLabel: 'Uploader le CV (EN)',
+    },
+    {
+      key: 'fr',
+      label: 'CV en français',
+      currentUrl: user?.resumeUrlFr,
+      selected: selectedResumeFr,
+      inputRef: resumeFrInputRef,
+      onChange: handleResumeFrChange,
+      onRemove: handleRemoveResumeFr,
+      uploadLabel: 'Uploader le CV (FR)',
+    },
+  ];
+
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Mon Profil</h1>
-          <p className="text-muted-foreground">
-            Gérez vos informations personnelles et professionnelles
+    <div className="mx-auto max-w-3xl space-y-8">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="type-title1">Profil</h1>
+          <p className="type-callout text-muted-foreground">
+            Gérez vos informations personnelles et professionnelles.
           </p>
         </div>
-        <Badge variant={user?.role?.toString() === 'ADMIN' ? 'default' : 'secondary'}>
-          {user?.role?.toString() === 'ADMIN' ? 'Administrateur' : 'Utilisateur'}
+        <Badge variant={isAdmin ? 'default' : 'secondary'} className="mt-2">
+          {isAdmin ? 'Administrateur' : 'Utilisateur'}
         </Badge>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Informations personnelles */}
-          <div className="lg:col-span-2 space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <User className="w-5 h-5" />
-                  Informations personnelles
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Nom */}
-                <div className="space-y-2">
-                  <label htmlFor="name" className="text-sm font-medium">
-                    Nom complet *
-                  </label>
-                  <input
-                    id="name"
-                    type="text"
-                    {...register('name')}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    placeholder="Votre nom complet"
-                  />
-                  {errors.name && (
-                    <p className="text-sm text-red-600">{errors.name.message}</p>
-                  )}
-                </div>
-
-                {/* Email */}
-                <div className="space-y-2">
-                  <label htmlFor="email" className="text-sm font-medium flex items-center gap-2">
-                    <Mail className="w-4 h-4" />
-                    Email *
-                  </label>
-                  <input
-                    id="email"
-                    type="email"
-                    {...register('email')}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    placeholder="votre@email.com"
-                  />
-                  {errors.email && (
-                    <p className="text-sm text-red-600">{errors.email.message}</p>
-                  )}
-                </div>
-
-                {/* Titre */}
-                <div className="space-y-2">
-                  <label htmlFor="title" className="text-sm font-medium">
-                    Titre professionnel
-                  </label>
-                  <input
-                    id="title"
-                    type="text"
-                    {...register('title')}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    placeholder="Ex: Développeur Full Stack"
-                  />
-                </div>
-
-                {/* Sous-titre */}
-                <div className="space-y-2">
-                  <label htmlFor="subtitle" className="text-sm font-medium">
-                    Sous-titre
-                  </label>
-                  <input
-                    id="subtitle"
-                    type="text"
-                    {...register('subtitle')}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    placeholder="Ex: Passionné par les nouvelles technologies"
-                  />
-                </div>
-
-                {/* Bio */}
-                <div className="space-y-2">
-                  <label htmlFor="bio" className="text-sm font-medium">
-                    Biographie (EN)
-                  </label>
-                  <textarea
-                    id="bio"
-                    {...register('bio')}
-                    rows={4}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    placeholder="Parlez-nous de vous..."
-                  />
-                </div>
-
-                {/* Bio FR */}
-                <div className="space-y-2">
-                  <label htmlFor="bioFr" className="text-sm font-medium">
-                    Biographie (FR)
-                  </label>
-                  <textarea
-                    id="bioFr"
-                    {...register('bioFr')}
-                    rows={4}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    placeholder="Parlez de vous en français..."
-                  />
-                </div>
-
-                {/* Téléphone */}
-                <div className="space-y-2">
-                  <label htmlFor="phone" className="text-sm font-medium flex items-center gap-2">
-                    <Phone className="w-4 h-4" />
-                    Téléphone
-                  </label>
-                  <input
-                    id="phone"
-                    type="tel"
-                    {...register('phone')}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    placeholder="+33 6 12 34 56 78"
-                  />
-                </div>
-
-                {/* Localisation */}
-                <div className="space-y-2">
-                  <label htmlFor="location" className="text-sm font-medium flex items-center gap-2">
-                    <MapPin className="w-4 h-4" />
-                    Localisation
-                  </label>
-                  <input
-                    id="location"
-                    type="text"
-                    {...register('location')}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    placeholder="Paris, France"
-                  />
-                </div>
-
-                {/* Mot de passe */}
-                <div className="space-y-2">
-                  <label htmlFor="password" className="text-sm font-medium">
-                    Nouveau mot de passe (optionnel)
-                  </label>
-                  <input
-                    id="password"
-                    type="password"
-                    {...register('password')}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    placeholder="Laissez vide pour conserver l'actuel"
-                  />
-                  {errors.password && (
-                    <p className="text-sm text-red-600">{errors.password.message}</p>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Réseaux sociaux */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Réseaux sociaux & Contact</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Site web */}
-                <div className="space-y-2">
-                  <label htmlFor="website" className="text-sm font-medium flex items-center gap-2">
-                    <Globe className="w-4 h-4" />
-                    Site web
-                  </label>
-                  <input
-                    id="website"
-                    type="url"
-                    {...register('website')}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    placeholder="https://monsite.com"
-                  />
-                  {errors.website && (
-                    <p className="text-sm text-red-600">{errors.website.message}</p>
-                  )}
-                </div>
-
-                {/* LinkedIn */}
-                <div className="space-y-2">
-                  <label htmlFor="linkedin" className="text-sm font-medium flex items-center gap-2">
-                    <Linkedin className="w-4 h-4" />
-                    LinkedIn
-                  </label>
-                  <input
-                    id="linkedin"
-                    type="url"
-                    {...register('linkedin')}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    placeholder="https://linkedin.com/in/monprofil"
-                  />
-                  {errors.linkedin && (
-                    <p className="text-sm text-red-600">{errors.linkedin.message}</p>
-                  )}
-                </div>
-
-                {/* GitHub */}
-                <div className="space-y-2">
-                  <label htmlFor="github" className="text-sm font-medium flex items-center gap-2">
-                    <Github className="w-4 h-4" />
-                    GitHub
-                  </label>
-                  <input
-                    id="github"
-                    type="url"
-                    {...register('github')}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    placeholder="https://github.com/monprofil"
-                  />
-                  {errors.github && (
-                    <p className="text-sm text-red-600">{errors.github.message}</p>
-                  )}
-                </div>
-
-                {/* Twitter */}
-                <div className="space-y-2">
-                  <label htmlFor="twitter" className="text-sm font-medium flex items-center gap-2">
-                    <Twitter className="w-4 h-4" />
-                    Twitter
-                  </label>
-                  <input
-                    id="twitter"
-                    type="url"
-                    {...register('twitter')}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    placeholder="https://twitter.com/monprofil"
-                  />
-                  {errors.twitter && (
-                    <p className="text-sm text-red-600">{errors.twitter.message}</p>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+        {/* Identité : photo de profil */}
+        <div className="surface-card flex flex-col items-center gap-5 p-5 text-center sm:flex-row sm:text-left">
+          <div className="relative shrink-0">
+            {avatarPreview ? (
+              <Image
+                width={88}
+                height={88}
+                src={avatarPreview}
+                alt="Photo de profil"
+                className="h-22 w-22 rounded-full object-cover shadow-[0_0_0_1px_var(--hairline)]"
+              />
+            ) : (
+              <div className="flex h-22 w-22 items-center justify-center rounded-full bg-secondary text-muted-foreground">
+                <User className="h-9 w-9" aria-hidden="true" />
+              </div>
+            )}
+            {selectedAvatar && (
+              <button
+                type="button"
+                onClick={handleRemoveAvatar}
+                aria-label="Annuler la nouvelle photo"
+                className="absolute -right-1 -top-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-foreground text-background shadow-[0_0_0_2px_var(--card)] transition-transform duration-100 active:scale-95"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
           </div>
 
-          {/* Sidebar */}
-          <div className="space-y-6">
-            {/* Photo de profil */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Camera className="w-5 h-5" />
-                  Photo de profil
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Aperçu de l'avatar */}
-                <div className="flex justify-center">
-                  <div className="relative">
-                    {avatarPreview ? (
-                      <Image
-                        width={128}
-                        height={128}
-                        src={avatarPreview}
-                        alt="Avatar"
-                        className="w-32 h-32 object-cover rounded-full border-4 border-gray-200"
-                      />
-                    ) : (
-                      <div className="w-32 h-32 bg-gray-200 rounded-full flex items-center justify-center">
-                        <User className="w-12 h-12 text-gray-400" />
-                      </div>
-                    )}
-                    {selectedAvatar && (
-                      <Button
+          <div className="min-w-0 flex-1">
+            <p className="truncate type-title3">{user?.name}</p>
+            <p className="truncate type-callout text-muted-foreground">{user?.email}</p>
+            <p className="mt-1 type-footnote text-tertiary-foreground">
+              {selectedAvatar ? 'Nouvelle photo sélectionnée, enregistrée à la sauvegarde.' : 'JPG, PNG (max 5MB)'}
+            </p>
+          </div>
+
+          <Input
+            ref={avatarInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleAvatarChange}
+            className="hidden"
+            aria-label="Photo de profil"
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => avatarInputRef.current?.click()}
+            className="shrink-0"
+          >
+            <Upload aria-hidden="true" />
+            {avatarPreview ? 'Changer la photo' : 'Ajouter une photo'}
+          </Button>
+        </div>
+
+        {/* Informations personnelles */}
+        <SettingsSection
+          id="profile-personal"
+          title="Informations personnelles"
+          description="Affichées sur la page d'accueil et la page À propos du portfolio."
+        >
+          <div className="surface-card grid gap-5 p-5 sm:grid-cols-2">
+            <Field id="name" label="Nom complet" error={errors.name?.message}>
+              <Input
+                id="name"
+                type="text"
+                autoComplete="name"
+                aria-required="true"
+                {...errorProps('name', errors.name)}
+                {...register('name')}
+                placeholder="Votre nom complet"
+              />
+            </Field>
+            <Field id="email" label="Email" error={errors.email?.message}>
+              <Input
+                id="email"
+                type="email"
+                autoComplete="email"
+                aria-required="true"
+                {...errorProps('email', errors.email)}
+                {...register('email')}
+                placeholder="votre@email.com"
+              />
+            </Field>
+            <Field id="title" label="Titre professionnel">
+              <Input id="title" type="text" {...register('title')} placeholder="Ex: Développeur Full Stack" />
+            </Field>
+            <Field id="subtitle" label="Sous-titre">
+              <Input
+                id="subtitle"
+                type="text"
+                {...register('subtitle')}
+                placeholder="Ex: Passionné par les nouvelles technologies"
+              />
+            </Field>
+            <Field id="phone" label="Téléphone">
+              <Input id="phone" type="tel" autoComplete="tel" {...register('phone')} placeholder="+33 6 12 34 56 78" />
+            </Field>
+            <Field id="location" label="Localisation">
+              <Input id="location" type="text" {...register('location')} placeholder="Paris, France" />
+            </Field>
+            <Field id="bio" label="Biographie (anglais)" className="sm:col-span-2">
+              <Textarea id="bio" {...register('bio')} rows={4} placeholder="Parlez-nous de vous..." />
+            </Field>
+            <Field id="bioFr" label="Biographie (français)" className="sm:col-span-2">
+              <Textarea id="bioFr" {...register('bioFr')} rows={4} placeholder="Parlez de vous en français..." />
+            </Field>
+          </div>
+        </SettingsSection>
+
+        {/* Réseaux sociaux */}
+        <SettingsSection id="profile-social" title="Réseaux et liens" description="Liens publics affichés dans l'en-tête et le pied de page.">
+          <div className="surface-card divide-y divide-hairline">
+            <SettingsRow id="website" label="Site web" icon={Globe} error={errors.website?.message}>
+              <Input id="website" type="url" autoComplete="url" {...errorProps('website', errors.website)} {...register('website')} placeholder="https://monsite.com" />
+            </SettingsRow>
+            <SettingsRow id="linkedin" label="LinkedIn" icon={Linkedin} error={errors.linkedin?.message}>
+              <Input id="linkedin" type="url" {...errorProps('linkedin', errors.linkedin)} {...register('linkedin')} placeholder="https://linkedin.com/in/monprofil" />
+            </SettingsRow>
+            <SettingsRow id="github" label="GitHub" icon={Github} error={errors.github?.message}>
+              <Input id="github" type="url" {...errorProps('github', errors.github)} {...register('github')} placeholder="https://github.com/monprofil" />
+            </SettingsRow>
+            <SettingsRow id="twitter" label="Twitter" icon={Twitter} error={errors.twitter?.message}>
+              <Input id="twitter" type="url" {...errorProps('twitter', errors.twitter)} {...register('twitter')} placeholder="https://twitter.com/monprofil" />
+            </SettingsRow>
+          </div>
+        </SettingsSection>
+
+        {/* CV */}
+        <SettingsSection id="profile-resume" title="CV" description="PDF uniquement (max 10MB par fichier). Téléchargeable depuis le portfolio.">
+          <div className="surface-card divide-y divide-hairline">
+            {resumeRows.map((row) => (
+              <div key={row.key} className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.625rem] bg-destructive/10 text-destructive dark:bg-destructive/15">
+                    <FileText className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="type-callout font-medium">{row.label}</p>
+                    {row.selected ? (
+                      <p className="flex min-w-0 items-center gap-1 type-footnote text-primary">
+                        <span className="truncate">{row.selected.name}</span>
+                        <button
+                          type="button"
+                          onClick={row.onRemove}
+                          aria-label={`Retirer ${row.selected.name}`}
+                          className="-my-1 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
+                        >
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </p>
+                    ) : row.currentUrl ? (
+                      <button
                         type="button"
-                        variant="destructive"
-                        size="icon"
-                        className="absolute -top-2 -right-2 h-8 w-8 rounded-full"
-                        onClick={handleRemoveAvatar}
+                        onClick={() => window.open(row.currentUrl, '_blank')}
+                        className="link-chevron cursor-pointer type-footnote"
                       >
-                        <X className="h-4 w-4" />
-                      </Button>
+                        Voir le CV actuel
+                        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    ) : (
+                      <p className="type-footnote text-tertiary-foreground">Aucun fichier</p>
                     )}
                   </div>
                 </div>
-
-                {/* Upload de fichier */}
-                <div className="space-y-2">
-                  <Input
-                    ref={avatarInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handleAvatarChange}
-                    className="hidden"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => avatarInputRef.current?.click()}
-                    className="w-full"
-                  >
-                    <Upload className="mr-2 h-4 w-4" />
-                    {avatarPreview ? 'Changer la photo' : 'Ajouter une photo'}
-                  </Button>
-                  <p className="text-xs text-muted-foreground text-center">
-                    JPG, PNG (max 5MB)
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* CV */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="w-5 h-5" />
-                  CV (PDF)
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                {/* CV EN */}
-                <div className="space-y-2">
-                  <p className="text-sm font-medium">CV (EN)</p>
-                  {user?.resumeUrl && (
-                    <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md">
-                      <p className="text-sm font-medium">CV actuel</p>
-                      <Button
-                        type="button"
-                        variant="link"
-                        className="p-0 h-auto text-blue-600"
-                        onClick={() => window.open(user.resumeUrl, '_blank')}
-                      >
-                        Voir le CV
-                      </Button>
-                    </div>
-                  )}
-                  <Input
-                    ref={resumeInputRef}
-                    type="file"
-                    accept=".pdf"
-                    onChange={handleResumeChange}
-                    className="hidden"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => resumeInputRef.current?.click()}
-                    className="w-full"
-                  >
-                    <Upload className="mr-2 h-4 w-4" />
-                    {selectedResume ? 'CV sélectionné' : 'Uploader le CV (EN)'}
-                  </Button>
-                  {selectedResume && (
-                    <div className="flex items-center justify-between p-2 bg-blue-50 dark:bg-blue-900/20 rounded-md">
-                      <span className="text-sm text-blue-700 dark:text-blue-300 truncate">
-                        {selectedResume.name}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={handleRemoveResume}
-                        className="h-6 w-6 text-red-500"
-                      >
-                        <X className="h-3 w-3" />
-                      </Button>
-                    </div>
-                  )}
-                </div>
-
-                {/* CV FR */}
-                <div className="space-y-2 pt-4 border-t">
-                  <p className="text-sm font-medium">CV (FR)</p>
-                  {user?.resumeUrlFr && (
-                    <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md">
-                      <p className="text-sm font-medium">CV actuel</p>
-                      <Button
-                        type="button"
-                        variant="link"
-                        className="p-0 h-auto text-blue-600"
-                        onClick={() => window.open(user.resumeUrlFr, '_blank')}
-                      >
-                        Voir le CV
-                      </Button>
-                    </div>
-                  )}
-                  <Input
-                    ref={resumeFrInputRef}
-                    type="file"
-                    accept=".pdf"
-                    onChange={handleResumeFrChange}
-                    className="hidden"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => resumeFrInputRef.current?.click()}
-                    className="w-full"
-                  >
-                    <Upload className="mr-2 h-4 w-4" />
-                    {selectedResumeFr ? 'CV sélectionné' : 'Uploader le CV (FR)'}
-                  </Button>
-                  {selectedResumeFr && (
-                    <div className="flex items-center justify-between p-2 bg-blue-50 dark:bg-blue-900/20 rounded-md">
-                      <span className="text-sm text-blue-700 dark:text-blue-300 truncate">
-                        {selectedResumeFr.name}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={handleRemoveResumeFr}
-                        className="h-6 w-6 text-red-500"
-                      >
-                        <X className="h-3 w-3" />
-                      </Button>
-                    </div>
-                  )}
-                </div>
-
-                <p className="text-xs text-muted-foreground text-center">
-                  PDF uniquement (max 10MB par fichier)
-                </p>
-              </CardContent>
-            </Card>
-
-            {/* Actions */}
-            <Card>
-              <CardContent className="pt-6">
+                <Input
+                  ref={row.inputRef}
+                  type="file"
+                  accept=".pdf"
+                  onChange={row.onChange}
+                  className="hidden"
+                  aria-label={row.label}
+                />
                 <Button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full"
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => row.inputRef.current?.click()}
+                  className="shrink-0 self-start sm:self-auto"
                 >
-                  {isSubmitting ? (
-                    <>
-                      <LoadingSpinner size="sm" />
-                      Sauvegarde...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="mr-2 h-4 w-4" />
-                      Sauvegarder les modifications
-                    </>
-                  )}
+                  <Upload aria-hidden="true" />
+                  {row.selected ? 'CV sélectionné' : row.uploadLabel}
                 </Button>
-              </CardContent>
-            </Card>
+              </div>
+            ))}
           </div>
+        </SettingsSection>
+
+        {/* Sécurité */}
+        <SettingsSection id="profile-security" title="Sécurité">
+          <div className="surface-card p-5">
+            <Field
+              id="password"
+              label="Nouveau mot de passe"
+              error={errors.password?.message}
+              hint="Facultatif : laissez vide pour conserver le mot de passe actuel."
+              className="sm:max-w-sm"
+            >
+              <Input
+                id="password"
+                type="password"
+                autoComplete="new-password"
+                {...errorProps('password', errors.password)}
+                {...register('password')}
+                placeholder="Laissez vide pour conserver l'actuel"
+              />
+            </Field>
+          </div>
+        </SettingsSection>
+
+        {/* Enregistrement */}
+        <div className="flex justify-end border-t border-hairline pt-5">
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? (
+              <>
+                <LoadingSpinner size="sm" className="border-primary-foreground/30 border-t-primary-foreground" />
+                Sauvegarde…
+              </>
+            ) : (
+              'Enregistrer les modifications'
+            )}
+          </Button>
         </div>
       </form>
     </div>

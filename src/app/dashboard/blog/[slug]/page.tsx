@@ -1,34 +1,37 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useId } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Card } from '@/components/ui/card_component';
 import { Button } from '@/components/ui/button_component';
 import { LoadingSpinner } from '@/components/ui/loading_spinner';
 import { useBlog } from '@/hooks/useBlogPost';
 import { useToast } from '@/hooks/useToast';
 import { PostStatus } from '@/types/BlogPost/BlogPost';
-import { 
-  Save, 
-  Globe, 
-  FileText, 
-  Eye, 
-  Image as ImageIcon,
+import {
+  Save,
+  Globe,
+  Eye,
   Calendar,
   Clock,
   Hash,
   Star,
   ArrowLeft,
   Upload,
-  X
+  X,
+  ChevronDown,
+  ExternalLink,
+  Pencil,
 } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { springs } from '@/components/ui/motion';
 import { Input } from '@/components/ui/form/input_component';
+import { Textarea } from '@/components/ui/form/textarea_component';
+import { cn, generateSlug } from '@/lib/utils';
 import { BlogPostRequest } from '@/types/BlogPost/BlogPostRequest';
 import Image from 'next/image';
-import { generateSlug } from '@/lib/utils';
 
 const blogPostSchema = z.object({
   title: z.string().min(2, 'Le titre doit contenir au moins 2 caractères'),
@@ -237,413 +240,502 @@ export default function EditBlogPostPage() {
 
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center min-h-[400px]">
-        <LoadingSpinner size="lg" />
+      <div className="mx-auto w-full max-w-6xl space-y-6" role="status" aria-label="Chargement de l'article">
+        <div className="space-y-3">
+          <div className="skeleton h-10 w-72 max-w-full" />
+          <div className="skeleton h-5 w-96 max-w-full" />
+        </div>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+          <div className="surface-card space-y-4 p-6 lg:col-span-2">
+            <div className="skeleton h-5 w-32" />
+            <div className="skeleton h-11 w-full" />
+            <div className="skeleton h-11 w-full" />
+            <div className="skeleton h-64 w-full" />
+          </div>
+          <div className="surface-card space-y-3 p-5">
+            <div className="skeleton h-5 w-24" />
+            <div className="skeleton h-10 w-full rounded-full" />
+            <div className="skeleton h-10 w-full rounded-full" />
+          </div>
+        </div>
+        <span className="sr-only">Chargement…</span>
       </div>
     );
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Modifier l'Article</h1>
-          <p className="text-muted-foreground">Modifier "{titleValue || 'Sans titre'}"</p>
+    <div className="mx-auto w-full max-w-6xl space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="type-title1">Modifier l'Article</h1>
+          <p className="type-callout mt-2 truncate text-muted-foreground">Modifier &laquo;&nbsp;{titleValue || 'Sans titre'}&nbsp;&raquo;</p>
         </div>
-        <div className="flex gap-2">
-          <Button 
-            variant="outline" 
-            onClick={() => setPreviewMode(!previewMode)}
-          >
-            <Eye className="mr-2 h-4 w-4" />
-            {previewMode ? 'Édition' : 'Aperçu'}
-          </Button>
+        <div className="flex shrink-0 flex-wrap gap-2">
           {statusValue === PostStatus.PUBLISHED && (
-            <Button 
-              variant="outline"
+            <Button
+              variant="secondary"
               onClick={() => window.open(`/blog/${watch('slug')}`, '_blank')}
             >
-              <Globe className="mr-2 h-4 w-4" />
+              <ExternalLink aria-hidden="true" />
               Voir l'article
             </Button>
           )}
-          <Button 
-            variant="outline" 
+          <Button
+            variant="secondary"
             onClick={() => router.push('/dashboard/blog')}
           >
-            <ArrowLeft className="mr-2 h-4 w-4" />
+            <ArrowLeft aria-hidden="true" />
             Retour
           </Button>
         </div>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           {/* Contenu principal */}
-          <div className="lg:col-span-2 space-y-6">
-            <Card className="p-6">
-              <div className="space-y-4">
-                {/* Titre */}
-                <div className="space-y-2">
-                  <label htmlFor="title" className="text-sm font-medium flex items-center gap-2">
-                    <FileText className="w-4 h-4" />
-                    Titre de l'article (EN) *
-                  </label>
-                  <input
-                    id="title"
-                    type="text"
-                    {...register('title')}
-                    onChange={(e) => {
-                      register('title').onChange(e);
-                      handleTitleChange(e);
-                    }}
-                    className="w-full px-3 py-2 text-lg border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    placeholder="Titre de votre article"
-                  />
-                  {errors.title && (
-                    <p className="text-sm text-red-600">{errors.title.message}</p>
-                  )}
-                </div>
+          <div className="space-y-5 lg:col-span-2">
+            <FormSection title="Article" description="Titres, adresse et résumé.">
+              {/* Titre */}
+              <Field label="Titre de l'article (EN)" htmlFor="title" required error={errors.title?.message}>
+                <Input
+                  id="title"
+                  type="text"
+                  aria-invalid={!!errors.title}
+                  {...register('title')}
+                  onChange={(e) => {
+                    register('title').onChange(e);
+                    handleTitleChange(e);
+                  }}
+                  className="h-11 text-[1.0625rem]"
+                  placeholder="Titre de votre article"
+                />
+              </Field>
 
-                <div className="space-y-2">
-                  <label htmlFor="titleFr" className="text-sm font-medium flex items-center gap-2">
-                    <FileText className="w-4 h-4" />
-                    Titre de l'article (FR)
-                  </label>
-                  <input
-                    id="titleFr"
-                    type="text"
-                    {...register('titleFr')}
-                    className="w-full px-3 py-2 text-lg border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    placeholder="Titre de votre article en français"
-                  />
-                </div>
+              <Field label="Titre de l'article (FR)" htmlFor="titleFr">
+                <Input
+                  id="titleFr"
+                  type="text"
+                  {...register('titleFr')}
+                  className="h-11 text-[1.0625rem]"
+                  placeholder="Titre de votre article en français"
+                />
+              </Field>
 
-                {/* Slug */}
-                <div className="space-y-2">
-                  <label htmlFor="slug" className="text-sm font-medium flex items-center gap-2">
-                    <Hash className="w-4 h-4" />
-                    Slug *
-                  </label>
-                  <input
+              {/* Slug */}
+              <Field
+                label="Slug"
+                htmlFor="slug"
+                required
+                error={errors.slug?.message}
+                hint={<>URL de l&apos;article : <span className="font-mono">/blog/{watch('slug') || 'votre-slug'}</span></>}
+              >
+                <div className="relative">
+                  <Hash className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-tertiary-foreground" aria-hidden="true" />
+                  <Input
                     id="slug"
                     type="text"
+                    aria-invalid={!!errors.slug}
                     {...register('slug')}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
+                    className="pl-9 font-mono text-sm"
                     placeholder="slug-de-votre-article"
                   />
-                  {errors.slug && (
-                    <p className="text-sm text-red-600">{errors.slug.message}</p>
-                  )}
-                  <p className="text-xs text-muted-foreground">
-                    URL de l'article : /blog/{watch('slug') || 'votre-slug'}
-                  </p>
                 </div>
+              </Field>
 
-                {/* Excerpt */}
-                <div className="space-y-2">
-                  <label htmlFor="excerpt" className="text-sm font-medium">
-                    Résumé (EN)
+              {/* Excerpt */}
+              <Field label="Résumé (EN)" htmlFor="excerpt">
+                <Textarea
+                  id="excerpt"
+                  {...register('excerpt')}
+                  rows={3}
+                  placeholder="Résumé de l'article (optionnel)"
+                />
+              </Field>
+
+              <Field label="Résumé (FR)" htmlFor="excerptFr">
+                <Textarea
+                  id="excerptFr"
+                  {...register('excerptFr')}
+                  rows={3}
+                  placeholder="Résumé de l'article en français (optionnel)"
+                />
+              </Field>
+            </FormSection>
+
+            <FormSection title="Contenu" description="Markdown ou HTML.">
+              {/* Contenu */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-3">
+                  <label htmlFor="content" className="type-footnote font-medium">
+                    Contenu (EN) <span className="text-destructive" aria-hidden="true">*</span>
                   </label>
-                  <textarea
-                    id="excerpt"
-                    {...register('excerpt')}
-                    rows={3}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    placeholder="Résumé de l'article (optionnel)"
-                  />
+                  <ModeSwitch preview={previewMode} onChange={setPreviewMode} />
                 </div>
-
-                <div className="space-y-2">
-                  <label htmlFor="excerptFr" className="text-sm font-medium">
-                    Résumé (FR)
-                  </label>
-                  <textarea
-                    id="excerptFr"
-                    {...register('excerptFr')}
-                    rows={3}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    placeholder="Résumé de l'article en français (optionnel)"
-                  />
-                </div>
-
-                {/* Contenu */}
-                <div className="space-y-2">
-                  <label htmlFor="content" className="text-sm font-medium">
-                    Contenu (EN) *
-                  </label>
-                  {previewMode ? (
-                    <div className="min-h-[400px] p-4 border border-gray-300 rounded-md bg-gray-50 dark:bg-gray-800 dark:border-gray-600">
-                      <div className="prose dark:prose-invert max-w-none">
-                        {contentValue ? (
-                          <div dangerouslySetInnerHTML={{ __html: contentValue.replace(/\n/g, '<br/>') }} />
-                        ) : (
-                          <p className="text-muted-foreground italic">Aperçu du contenu...</p>
-                        )}
-                      </div>
+                {previewMode ? (
+                  <div
+                    className="min-h-[400px] rounded-[0.625rem] border border-input bg-card px-4 py-3 dark:bg-white/[0.04]"
+                    aria-label="Aperçu du contenu"
+                  >
+                    <div className="max-w-none text-[0.9375rem] leading-[1.6] text-foreground [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2 [&_code]:rounded [&_code]:bg-foreground/[0.06] [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.85em]">
+                      {contentValue ? (
+                        <div dangerouslySetInnerHTML={{ __html: contentValue.replace(/\n/g, '<br/>') }} />
+                      ) : (
+                        <p className="italic text-muted-foreground">Aperçu du contenu...</p>
+                      )}
                     </div>
-                  ) : (
-                    <textarea
-                      id="content"
-                      {...register('content')}
-                      onChange={(e) => {
-                        register('content').onChange(e);
-                        handleContentChange(e);
-                      }}
-                      rows={20}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 font-mono text-sm"
-                      placeholder="Contenu de votre article en Markdown ou HTML..."
-                    />
-                  )}
-                  {errors.content && (
-                    <p className="text-sm text-red-600">{errors.content.message}</p>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <label htmlFor="contentFr" className="text-sm font-medium">
-                    Contenu (FR)
-                  </label>
-                  <textarea
-                    id="contentFr"
-                    {...register('contentFr')}
+                  </div>
+                ) : (
+                  <Textarea
+                    id="content"
+                    aria-invalid={!!errors.content}
+                    {...register('content')}
+                    onChange={(e) => {
+                      register('content').onChange(e);
+                      handleContentChange(e);
+                    }}
                     rows={20}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 font-mono text-sm"
-                    placeholder="Contenu de votre article en français (Markdown ou HTML)..."
+                    className="font-mono text-sm leading-[1.6]"
+                    placeholder="Contenu de votre article en Markdown ou HTML..."
                   />
-                </div>
+                )}
+                {errors.content && (
+                  <p className="type-footnote text-destructive" role="alert">{errors.content.message}</p>
+                )}
               </div>
-            </Card>
+
+              <Field label="Contenu (FR)" htmlFor="contentFr">
+                <Textarea
+                  id="contentFr"
+                  {...register('contentFr')}
+                  rows={20}
+                  className="font-mono text-sm leading-[1.6]"
+                  placeholder="Contenu de votre article en français (Markdown ou HTML)..."
+                />
+              </Field>
+            </FormSection>
           </div>
 
           {/* Sidebar */}
-          <div className="space-y-6">
+          <div className="space-y-5">
             {/* Actions */}
-            <Card className="p-4">
-              <h3 className="font-medium mb-4">Actions</h3>
-              <div className="space-y-3">
-                <Button 
-                  type="submit" 
+            <section className="surface-card p-5 lg:sticky lg:top-20 lg:z-10">
+              <h2 className="type-headline mb-4">Actions</h2>
+              <div className="space-y-2.5">
+                <Button
+                  type="submit"
                   disabled={isSubmitting}
                   className="w-full"
-                  variant="outline"
                 >
                   {isSubmitting ? (
                     <>
-                      <LoadingSpinner size="sm" />
+                      <LoadingSpinner size="sm" className="border-primary-foreground/30 border-t-primary-foreground" />
                       Sauvegarde...
                     </>
                   ) : (
                     <>
-                      <Save className="mr-2 h-4 w-4" />
+                      <Save aria-hidden="true" />
                       Sauvegarder les modifications
                     </>
                   )}
                 </Button>
-                
+
                 {statusValue === PostStatus.DRAFT && (
-                  <Button 
+                  <Button
                     type="button"
+                    variant="tinted"
                     onClick={handlePublish}
                     disabled={isSubmitting}
                     className="w-full"
                   >
-                    <Globe className="mr-2 h-4 w-4" />
+                    <Globe aria-hidden="true" />
                     Publier l'article
                   </Button>
                 )}
               </div>
-            </Card>
+            </section>
 
             {/* Paramètres */}
-            <Card className="p-4">
-              <h3 className="font-medium mb-4">Paramètres</h3>
-              <div className="space-y-4">
-                {/* Statut */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Statut</label>
+            <FormSection title="Paramètres">
+              {/* Statut */}
+              <Field label="Statut" htmlFor="status">
+                <div className="relative">
                   <select
+                    id="status"
                     {...register('status')}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
+                    className={selectClass}
                   >
                     <option value={PostStatus.DRAFT}>Brouillon</option>
                     <option value={PostStatus.PUBLISHED}>Publié</option>
                     <option value={PostStatus.ARCHIVED}>Archivé</option>
                   </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                 </div>
+              </Field>
 
-                {/* Featured */}
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    id="featured"
-                    {...register('featured')}
-                    className="rounded border-gray-300 focus:ring-2 focus:ring-blue-500"
-                  />
-                  <label htmlFor="featured" className="text-sm font-medium flex items-center gap-2">
-                    <Star className="w-4 h-4" />
-                    Article en vedette
-                  </label>
-                </div>
+              {/* Featured */}
+              <label
+                htmlFor="featured"
+                className="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-foreground/[0.03] px-4 py-3"
+              >
+                <span className="type-callout flex items-center gap-2 font-medium">
+                  <Star className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  Article en vedette
+                </span>
+                <input
+                  type="checkbox"
+                  id="featured"
+                  {...register('featured')}
+                  className="h-[18px] w-[18px] cursor-pointer rounded accent-primary"
+                />
+              </label>
 
-                {/* Temps de lecture */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium flex items-center gap-2">
-                    <Clock className="w-4 h-4" />
-                    Temps de lecture (minutes)
-                  </label>
-                  <input
-                    type="number"
-                    {...register('readingTime', { valueAsNumber: true })}
-                    min="1"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                  />
-                </div>
-
-                {/* Date de publication */}
-                {statusValue === PostStatus.PUBLISHED && (
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium flex items-center gap-2">
-                      <Calendar className="w-4 h-4" />
-                      Date de publication
-                    </label>
-                    <input
-                      type="datetime-local"
-                      {...register('publishedAt', { valueAsDate: true })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    />
-                  </div>
-                )}
+              {/* Temps de lecture */}
+              <div className="space-y-1.5">
+                <label htmlFor="readingTime" className="type-footnote flex items-center gap-1.5 font-medium">
+                  <Clock className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                  Temps de lecture (minutes)
+                </label>
+                <Input
+                  id="readingTime"
+                  type="number"
+                  {...register('readingTime', { valueAsNumber: true })}
+                  min="1"
+                  className="tabular-nums"
+                />
               </div>
-            </Card>
+
+              {/* Date de publication */}
+              {statusValue === PostStatus.PUBLISHED && (
+                <div className="space-y-1.5">
+                  <label htmlFor="publishedAt" className="type-footnote flex items-center gap-1.5 font-medium">
+                    <Calendar className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                    Date de publication
+                  </label>
+                  <Input
+                    id="publishedAt"
+                    type="datetime-local"
+                    {...register('publishedAt', { valueAsDate: true })}
+                    className="tabular-nums"
+                  />
+                </div>
+              )}
+            </FormSection>
 
             {/* Image de couverture */}
-            <Card className="p-4">
-              <h3 className="font-medium mb-4 flex items-center gap-2">
-                <ImageIcon className="w-4 h-4" />
-                Image de couverture
-              </h3>
+            <FormSection title="Image de couverture">
               <div className="space-y-3">
                 {/* Aperçu de l'image */}
                 {imagePreview && (
                   <div className="relative">
                     <Image
-                        width={400}
-                        height={200}
+                      width={400}
+                      height={200}
                       src={imagePreview}
-                      alt="Aperçu" 
-                      className="w-full h-32 object-cover rounded-md border"
+                      alt="Aperçu"
+                      className="h-36 w-full rounded-xl border border-hairline object-cover"
                       onError={(e) => {
                         e.currentTarget.style.display = 'none';
                       }}
                     />
-                    <Button
+                    <button
                       type="button"
-                      variant="destructive"
-                      size="icon"
-                      className="absolute top-2 right-2 h-6 w-6"
+                      aria-label="Retirer l'image"
+                      className="absolute right-2 top-2 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-foreground/80 text-background transition-transform active:scale-90 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
                       onClick={imageFile ? handleRemoveImage : handleRemoveCurrentImage}
                     >
-                      <X className="h-3 w-3" />
-                    </Button>
-                    <div className="absolute bottom-2 left-2 bg-black bg-opacity-50 text-white text-xs px-2 py-1 rounded">
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <span className="type-caption absolute bottom-2 left-2 rounded-full bg-foreground/75 px-2 py-0.5 font-medium text-background">
                       {imageFile ? 'Nouvelle image' : 'Image actuelle'}
-                    </div>
+                    </span>
                   </div>
                 )}
 
                 {/* Upload de fichier */}
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <Input
                     ref={fileInputRef}
                     type="file"
                     accept="image/*"
                     onChange={handleImageChange}
                     className="hidden"
+                    aria-hidden="true"
+                    tabIndex={-1}
                   />
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     onClick={() => fileInputRef.current?.click()}
                     className="w-full"
                   >
-                    <Upload className="mr-2 h-4 w-4" />
+                    <Upload aria-hidden="true" />
                     {imagePreview ? 'Changer l\'image' : 'Ajouter une image'}
                   </Button>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="type-footnote text-muted-foreground">
                     Formats acceptés: JPG, PNG, GIF (max 5MB)
                   </p>
                 </div>
 
                 {/* Affichage du nom du fichier sélectionné */}
                 {imageFile && (
-                  <div className="text-sm text-muted-foreground">
+                  <p className="type-footnote truncate text-muted-foreground">
                     Fichier sélectionné: {imageFile.name}
-                  </div>
+                  </p>
                 )}
               </div>
-            </Card>
+            </FormSection>
 
             {/* SEO */}
-            <Card className="p-4">
-              <h3 className="font-medium mb-4">SEO</h3>
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Meta Title (EN)</label>
-                  <input
-                    type="text"
-                    {...register('metaTitle')}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    placeholder="Titre pour les moteurs de recherche"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {watch('metaTitle')?.length || 0}/60 caractères
-                  </p>
-                </div>
+            <FormSection title="SEO" description="Titre et description pour les moteurs de recherche.">
+              <Field
+                label="Meta Title (EN)"
+                htmlFor="metaTitle"
+                hint={<span className="tabular-nums">{watch('metaTitle')?.length || 0}/60 caractères</span>}
+              >
+                <Input
+                  id="metaTitle"
+                  type="text"
+                  {...register('metaTitle')}
+                  placeholder="Titre pour les moteurs de recherche"
+                />
+              </Field>
 
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Meta Title (FR)</label>
-                  <input
-                    type="text"
-                    {...register('metaTitleFr')}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    placeholder="Titre pour les moteurs de recherche (français)"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {watch('metaTitleFr')?.length || 0}/60 caractères
-                  </p>
-                </div>
+              <Field
+                label="Meta Title (FR)"
+                htmlFor="metaTitleFr"
+                hint={<span className="tabular-nums">{watch('metaTitleFr')?.length || 0}/60 caractères</span>}
+              >
+                <Input
+                  id="metaTitleFr"
+                  type="text"
+                  {...register('metaTitleFr')}
+                  placeholder="Titre pour les moteurs de recherche (français)"
+                />
+              </Field>
 
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Meta Description (EN)</label>
-                  <textarea
-                    {...register('metaDesc')}
-                    rows={3}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    placeholder="Description pour les moteurs de recherche"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {watch('metaDesc')?.length || 0}/160 caractères
-                  </p>
-                </div>
+              <Field
+                label="Meta Description (EN)"
+                htmlFor="metaDesc"
+                hint={<span className="tabular-nums">{watch('metaDesc')?.length || 0}/160 caractères</span>}
+              >
+                <Textarea
+                  id="metaDesc"
+                  {...register('metaDesc')}
+                  rows={3}
+                  placeholder="Description pour les moteurs de recherche"
+                />
+              </Field>
 
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Meta Description (FR)</label>
-                  <textarea
-                    {...register('metaDescFr')}
-                    rows={3}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-                    placeholder="Description pour les moteurs de recherche (français)"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {watch('metaDescFr')?.length || 0}/160 caractères
-                  </p>
-                </div>
-              </div>
-            </Card>
+              <Field
+                label="Meta Description (FR)"
+                htmlFor="metaDescFr"
+                hint={<span className="tabular-nums">{watch('metaDescFr')?.length || 0}/160 caractères</span>}
+              >
+                <Textarea
+                  id="metaDescFr"
+                  {...register('metaDescFr')}
+                  rows={3}
+                  placeholder="Description pour les moteurs de recherche (français)"
+                />
+              </Field>
+            </FormSection>
           </div>
         </div>
       </form>
+    </div>
+  );
+}
+
+const selectClass =
+  "h-10 w-full cursor-pointer appearance-none rounded-[0.625rem] border border-input bg-card pl-3.5 pr-9 text-[0.9375rem] text-foreground shadow-[inset_0_1px_1px_rgb(0_0_0/0.03)] transition-[border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/20 dark:bg-white/[0.04]";
+
+function FormSection({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="surface-card p-5 sm:p-6">
+      <div className="mb-5">
+        <h2 className="type-headline">{title}</h2>
+        {description && (
+          <p className="type-footnote mt-0.5 text-muted-foreground">{description}</p>
+        )}
+      </div>
+      <div className="space-y-5">{children}</div>
+    </section>
+  );
+}
+
+function Field({
+  label,
+  htmlFor,
+  hint,
+  error,
+  required,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  hint?: React.ReactNode;
+  error?: string;
+  required?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={htmlFor} className="type-footnote block font-medium">
+        {label}
+        {required && <span className="text-destructive" aria-hidden="true"> *</span>}
+      </label>
+      {children}
+      {error ? (
+        <p className="type-footnote text-destructive" role="alert">{error}</p>
+      ) : null}
+      {hint ? <p className="type-footnote text-muted-foreground">{hint}</p> : null}
+    </div>
+  );
+}
+
+/** Bascule Édition / Aperçu en contrôle segmenté (pastille glissante). */
+function ModeSwitch({ preview, onChange }: { preview: boolean; onChange: (preview: boolean) => void }) {
+  const id = useId();
+  const options = [
+    { value: false, label: 'Édition', icon: Pencil },
+    { value: true, label: 'Aperçu', icon: Eye },
+  ];
+  return (
+    <div role="group" aria-label="Mode d'affichage du contenu" className="relative flex items-center rounded-full bg-foreground/[0.06] p-0.5">
+      {options.map(({ value, label, icon: Icon }) => {
+        const active = preview === value;
+        return (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(value)}
+            className={cn(
+              'relative flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors duration-200',
+              'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40',
+              active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            {active && (
+              <motion.span
+                layoutId={`mode-thumb-${id}`}
+                className="absolute inset-0 rounded-full bg-card shadow-[0_1px_3px_rgb(0_0_0/0.12),0_0_0_0.5px_rgb(0_0_0/0.04)] dark:bg-[#48484a]"
+                transition={springs.snappy}
+              />
+            )}
+            <Icon className="relative h-3.5 w-3.5" aria-hidden="true" />
+            <span className="relative">{label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

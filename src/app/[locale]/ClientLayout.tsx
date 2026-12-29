@@ -5,20 +5,14 @@ import { ChatWidget } from "@/components/chat/ChatWidget";
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
-      <header className="fixed top-0 left-0 w-full z-50">
-        <Header />
-        <div className="h-[64px]" />
-      </header>
-      <div className="flex flex-col min-h-screen mt-10">
-        <main className="flex-1 flex flex-col justify-center items-center">
-          {children}
-        </main>
-        <footer>
-          <Footer />
-        </footer>
-      </div>
+    <div className="flex min-h-screen flex-col">
+      {/* Barre translucide : le contenu défile dessous */}
+      <Header />
+      <main id="contenu" className="flex w-full flex-1 flex-col">
+        {children}
+      </main>
+      <Footer />
       <ChatWidget />
-    </>
+    </div>
   );
 }
