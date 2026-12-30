@@ -163,8 +163,8 @@ export default function ProjectsPage() {
     }) || [];
 
   const sortedProjects = [...filteredProjects].sort((a, b) => {
-    let aValue = a[sortField];
-    let bValue = b[sortField];
+    const aValue = a[sortField];
+    const bValue = b[sortField];
 
     if (typeof aValue === "string" && typeof bValue === "string") {
       if (sortDirection === "asc") {
