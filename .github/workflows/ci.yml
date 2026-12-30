@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, master]
+  push:
+    branches: [dev, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un seul run par branche / PR : un nouveau push annule le run obsolète.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Type-check, lint, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      # Valeurs publiques (déjà embarquées dans le bundle client), aucun secret.
+      # Le build appelle l'API publique en lecture (GET) : sitemap.xml et prérendu des pages
+      # [locale]. En cas d'échec, le sitemap se replie sur les routes statiques et les pages
+      # attrapent l'erreur (try/catch) : le build continue, avec des pages moins riches.
+      NEXT_PUBLIC_API_URL: https://api.charbelsnn.com/api
+      NEXT_PUBLIC_APP_URL: https://charbelsnn.com
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check
+        run: npm run type-check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
