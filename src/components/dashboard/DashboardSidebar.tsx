@@ -67,7 +67,7 @@ function NavRow({
         />
       )}
       <Icon
-        className={cn('relative h-[1.125rem] w-[1.125rem] shrink-0', active ? 'text-primary-foreground' : 'text-primary')}
+        className={cn('relative h-[1.125rem] w-[1.125rem] shrink-0', active ? 'text-primary-foreground' : 'text-muted-foreground group-hover:text-foreground')}
         aria-hidden="true"
       />
       {!compact && <span className="relative flex-1 truncate">{item.name}</span>}
@@ -79,7 +79,10 @@ function NavRow({
             'relative tabular-nums',
             compact
               ? 'absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive'
-              : cn('text-xs font-semibold', active ? 'text-primary-foreground/85' : 'text-muted-foreground')
+              : cn(
+                  'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[0.6875rem] font-bold',
+                  active ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-[var(--head)] text-white dark:text-[#0b0e14]'
+                )
           )}
         >
           {compact ? null : badge.count}
@@ -123,10 +126,13 @@ export default function DashboardSidebar({ user }: DashboardSidebarProps) {
       <div className={cn('flex h-14 shrink-0 items-center gap-2 px-3', compact ? 'justify-center' : 'justify-between')}>
         {!compact && (
           <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5 rounded-lg px-1.5 py-1 transition-opacity hover:opacity-80">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[0.5rem] bg-foreground text-[0.8125rem] font-semibold text-background">
-              CS
+            <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-[var(--head)]">
+              <span className="h-2 w-2 rounded-full bg-[var(--head)]" />
             </span>
-            <span className="truncate type-headline">Portfolio</span>
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate font-[family-name:var(--font-display)] text-[0.9375rem] font-[780] tracking-[-0.01em] [font-stretch:115%]">Charbel Sonon</span>
+              <span className="block truncate text-[0.6875rem] font-medium text-muted-foreground">Tableau de bord</span>
+            </span>
           </Link>
         )}
         <button

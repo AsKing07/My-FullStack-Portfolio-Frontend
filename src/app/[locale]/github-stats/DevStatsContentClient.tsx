@@ -2,17 +2,12 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import {
-  GitBranch,
-  Star,
-  GitFork,
   Code,
-  Activity,
   Monitor,
   TrendingUp,
   Github,
   Gitlab,
   ArrowUpRight,
-  BarChart3,
   ListTree,
   type LucideIcon,
 } from "lucide-react";
@@ -29,6 +24,7 @@ import {
 } from "recharts";
 import { Button } from "@/components/ui/button_component";
 import { Reveal } from "@/components/ui/motion";
+import { PageHeader } from "@/components/layout/page_header";
 import { formatDate } from "@/lib/utils";
 import { GitHubStats } from "@/types/Github/Github";
 import { GitlabStats } from "@/types/Gitlab/Gitlab";
@@ -59,29 +55,29 @@ const TOOLTIP_PROPS = {
   itemStyle: { color: "var(--muted-foreground)", padding: 0 },
 };
 
-/** Tuile de statistique : grand nombre en chiffres tabulaires, libellé discret dessous. */
-function StatTile({ icon: Icon, label, value, locale }: { icon: LucideIcon; label: string; value: number; locale: string }) {
+/** Relevé chiffré : une bande de valeurs séparées par des filets, lisible comme un tableau de bord. */
+function StatStrip({ items, locale }: { items: { label: string; value: number }[]; locale: string }) {
   return (
-    <div className="surface-card flex flex-col p-6">
-      <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
-        <Icon className="h-4 w-4" aria-hidden="true" />
-      </span>
-      <dl className="mt-6 flex flex-col-reverse gap-1">
-        <dt className="type-footnote text-muted-foreground">{label}</dt>
-        <dd className="type-title1 text-foreground tabular-nums">
-          {value.toLocaleString(locale === "fr" ? "fr-FR" : "en-US")}
-        </dd>
-      </dl>
-    </div>
+    <dl className="grid grid-cols-2 border-y border-foreground/80 lg:grid-cols-4">
+      {items.map((item, i) => (
+        <div
+          key={item.label}
+          className={`py-5 pr-4 ${i % 2 === 1 ? "border-l border-hairline pl-5" : ""} ${i >= 2 ? "border-t border-hairline lg:border-t-0" : ""} ${i === 2 ? "lg:border-l lg:pl-5" : ""}`}
+        >
+          <dt className="type-data text-tertiary-foreground">{item.label}</dt>
+          <dd className="mt-2 font-[family-name:var(--font-display)] text-[clamp(1.75rem,3vw,2.5rem)] font-[750] leading-none tracking-[-0.02em] text-foreground tabular-nums [font-stretch:100%]">
+            {item.value.toLocaleString(locale === "fr" ? "fr-FR" : "en-US")}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
 function SectionTitle({ icon: Icon, children }: { icon: LucideIcon; children: React.ReactNode }) {
   return (
     <h2 className="type-title2 mb-6 flex items-center gap-3 text-foreground">
-      <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-foreground/[0.05] text-foreground">
-        <Icon className="h-[1.125rem] w-[1.125rem]" aria-hidden="true" />
-      </span>
+      <Icon className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
       {children}
     </h2>
   );
@@ -100,8 +96,8 @@ function ChartCard({
 }) {
   return (
     <div className={`surface-card p-6 sm:p-8 ${className ?? ""}`}>
-      <h3 className="type-headline flex items-center gap-2 text-foreground">
-        <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+      <h3 className="type-title3 flex items-center gap-2.5 text-foreground">
+        <Icon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
         {title}
       </h3>
       <div className="mt-6">{children}</div>
@@ -111,7 +107,7 @@ function ChartCard({
 
 function UnavailableNote({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-[1.375rem] border border-dashed border-hairline px-6 py-10 text-center">
+    <div className="rounded-[var(--radius)] border border-dashed border-hairline px-6 py-10">
       <p className="type-callout text-muted-foreground">{children}</p>
     </div>
   );
@@ -163,18 +159,12 @@ export function DevStatsContentClient({ stats, gitlabStats, wakapiStats, wakapiS
 
   return (
     <div className="w-full pb-24 sm:pb-32">
-      {/* En-tête : titre, chapeau, liens vers les profils */}
-      <header className="container pb-12 pt-16 sm:pt-24">
-        <Reveal className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
-          <div className="max-w-2xl">
-            <span className="mb-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <BarChart3 className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <h1 className="type-title1 text-foreground">{t("pageTitle")}</h1>
-            <p className="type-lead mt-3 text-muted-foreground">{t("pageSubtitle")}</p>
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-3">
-            <Button asChild>
+      <PageHeader
+        title={t("pageTitle")}
+        lead={t("pageSubtitle")}
+        aside={
+          <div className="flex flex-wrap gap-3">
+            <Button asChild size="lg">
               <a href="https://github.com/AsKing07" target="_blank" rel="noopener noreferrer">
                 <Github aria-hidden="true" />
                 {t("visitGithub")}
@@ -182,7 +172,7 @@ export function DevStatsContentClient({ stats, gitlabStats, wakapiStats, wakapiS
               </a>
             </Button>
             {gitlabStats && (
-              <Button asChild variant="secondary">
+              <Button asChild size="lg" variant="outline">
                 <a href={gitlabStats.profile.web_url} target="_blank" rel="noopener noreferrer">
                   <Gitlab aria-hidden="true" />
                   {t("visitGitlab")}
@@ -191,25 +181,23 @@ export function DevStatsContentClient({ stats, gitlabStats, wakapiStats, wakapiS
               </Button>
             )}
           </div>
-        </Reveal>
-      </header>
+        }
+      />
 
       <div className="container space-y-16 sm:space-y-20">
         {/* GitHub */}
         {stats ? (
           <Reveal as="section">
             <SectionTitle icon={Github}>{t("githubSectionTitle")}</SectionTitle>
-            <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
-              <StatTile icon={GitBranch} label={t("repositories")} value={stats?.stats.totalRepos || 0} locale={locale} />
-              <StatTile icon={Star} label={t("totalStars")} value={stats?.stats.totalStars || 0} locale={locale} />
-              <StatTile icon={GitFork} label={t("totalForks")} value={stats?.stats.totalForks || 0} locale={locale} />
-              <StatTile
-                icon={Activity}
-                label={t("commitsThisYear", { year })}
-                value={stats?.stats.totalCommitsThisYear || 0}
-                locale={locale}
-              />
-            </div>
+            <StatStrip
+              locale={locale}
+              items={[
+                { label: t("repositories"), value: stats.stats.totalRepos || 0 },
+                { label: t("totalStars"), value: stats.stats.totalStars || 0 },
+                { label: t("totalForks"), value: stats.stats.totalForks || 0 },
+                { label: t("commitsThisYear", { year }), value: stats.stats.totalCommitsThisYear || 0 },
+              ]}
+            />
           </Reveal>
         ) : (
           <UnavailableNote>{t("errorPrefix")}</UnavailableNote>
@@ -219,17 +207,15 @@ export function DevStatsContentClient({ stats, gitlabStats, wakapiStats, wakapiS
         {gitlabStats && (
           <Reveal as="section">
             <SectionTitle icon={Gitlab}>{t("gitlabSectionTitle")}</SectionTitle>
-            <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
-              <StatTile icon={GitBranch} label={t("repositories")} value={gitlabStats.stats.totalRepos || 0} locale={locale} />
-              <StatTile icon={Star} label={t("totalStars")} value={gitlabStats.stats.totalStars || 0} locale={locale} />
-              <StatTile icon={GitFork} label={t("totalForks")} value={gitlabStats.stats.totalForks || 0} locale={locale} />
-              <StatTile
-                icon={Activity}
-                label={t("commitsThisYear", { year })}
-                value={gitlabStats.stats.totalCommitsThisYear || 0}
-                locale={locale}
-              />
-            </div>
+            <StatStrip
+              locale={locale}
+              items={[
+                { label: t("repositories"), value: gitlabStats.stats.totalRepos || 0 },
+                { label: t("totalStars"), value: gitlabStats.stats.totalStars || 0 },
+                { label: t("totalForks"), value: gitlabStats.stats.totalForks || 0 },
+                { label: t("commitsThisYear", { year }), value: gitlabStats.stats.totalCommitsThisYear || 0 },
+              ]}
+            />
           </Reveal>
         )}
 
