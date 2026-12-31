@@ -10,7 +10,10 @@ import { cn } from "@/lib/utils"
 export function ThemeToggle({ className }: { className?: string }) {
   const t = useTranslations("Nav")
   const { setTheme, resolvedTheme } = useTheme()
-  const isDark = resolvedTheme === "dark"
+  // Le thème n'est connu qu'au montage : avant, on garde le libellé du rendu serveur.
+  const [mounted, setMounted] = React.useState(false)
+  React.useEffect(() => setMounted(true), [])
+  const isDark = mounted && resolvedTheme === "dark"
 
   return (
     <Button

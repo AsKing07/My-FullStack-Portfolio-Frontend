@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/form/input_component';
 import { Textarea } from '@/components/ui/form/textarea_component';
 import { Button } from '@/components/ui/button_component';
 import { Reveal } from '@/components/ui/motion';
+import { PageHeader } from '@/components/layout/page_header';
 import {
   Mail,
   Phone,
@@ -15,7 +16,7 @@ import {
   Linkedin,
   Twitter,
   Globe,
-  ChevronRight,
+  ChevronDown,
   ArrowUpRight,
   Loader2,
 } from 'lucide-react';
@@ -23,78 +24,12 @@ import { useToast } from '@/hooks/useToast';
 import { useContacts } from '@/hooks/useContact';
 import { ContactRequest } from '@/types/Contact/ContactRequest';
 import { User } from '@/types/User/User';
-import { cn } from '@/lib/utils';
 
 interface ContactContentClientProps {
   user: User | null;
 }
 
 type FieldName = 'name' | 'email' | 'phone' | 'company' | 'website' | 'subject' | 'message';
-
-/** Titre de groupe au-dessus d'une liste groupée (comme dans Réglages). */
-function GroupTitle({ id, children }: { id: string; children: React.ReactNode }) {
-  return (
-    <h2 id={id} className="mb-2 px-5 type-footnote font-medium text-muted-foreground">
-      {children}
-    </h2>
-  );
-}
-
-/** Ligne de liste groupée : icône teintée, libellé, valeur, indicateur à droite. Le filet commence après l'icône. */
-function ListRow({
-  icon: Icon,
-  label,
-  value,
-  href,
-  first,
-}: {
-  icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
-  label?: string;
-  value: string;
-  href?: string;
-  first: boolean;
-}) {
-  const external = href?.startsWith('http');
-  const content = (
-    <>
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-        <Icon className="h-4 w-4" aria-hidden="true" />
-      </span>
-      <span
-        className={cn(
-          'flex min-w-0 flex-1 items-center gap-3 py-3.5 pr-5',
-          !first && 'border-t border-hairline'
-        )}
-      >
-        <span className="min-w-0 flex-1">
-          {label && <span className="block type-footnote text-tertiary-foreground">{label}</span>}
-          <span className="block truncate type-callout text-foreground">{value}</span>
-        </span>
-        {href &&
-          (external ? (
-            <ArrowUpRight className="h-4 w-4 shrink-0 text-tertiary-foreground" aria-hidden="true" />
-          ) : (
-            <ChevronRight className="h-4 w-4 shrink-0 text-tertiary-foreground" aria-hidden="true" />
-          ))}
-      </span>
-    </>
-  );
-
-  if (!href) {
-    return <div className="flex items-center gap-4 pl-5">{content}</div>;
-  }
-
-  return (
-    <a
-      href={href}
-      target={external ? '_blank' : undefined}
-      rel={external ? 'noopener noreferrer' : undefined}
-      className="flex items-center gap-4 pl-5 transition-colors duration-150 hover:bg-foreground/[0.04] active:bg-foreground/[0.08] focus-visible:-outline-offset-2"
-    >
-      {content}
-    </a>
-  );
-}
 
 export function ContactContentClient({ user }: ContactContentClientProps) {
   const t = useTranslations('Contact');
@@ -222,78 +157,109 @@ export function ContactContentClient({ user }: ContactContentClientProps) {
 
   const isBusy = isSubmitting || loading;
 
-  return (
-    <div className="container pb-24 sm:pb-32">
-      {/* En-tête de page */}
-      <header className="pt-16 pb-12 sm:pt-24">
-        <Reveal>
-          <h1 className="type-title1 text-foreground">{t('pageTitle')}</h1>
-          <p className="type-lead mt-4 max-w-2xl text-muted-foreground">{t('pageSubtitle')}</p>
-        </Reveal>
-      </header>
+  const optionalFilled = Boolean(formData.phone || formData.company || formData.website);
+  const primaryEmail = contactInfo.find((info) => info.href.startsWith('mailto:'));
+  const otherInfo = contactInfo.filter((info) => info !== primaryEmail);
 
-      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
-        {/* Coordonnées : listes groupées */}
-        <Reveal delay={0.06} className="space-y-8">
-          <section aria-labelledby="contact-info-title">
-            <GroupTitle id="contact-info-title">{t('contactInformation')}</GroupTitle>
-            {contactInfo.length === 0 ? (
-              <p className="surface-card px-5 py-4 type-callout text-muted-foreground">{t('noContactInfo')}</p>
-            ) : (
-              <ul className="surface-card overflow-hidden">
-                {contactInfo.map((info, index) => (
-                  <li key={info.label}>
-                    <ListRow
-                      icon={info.icon}
-                      label={info.label}
-                      value={info.value}
-                      href={info.href === '#' ? undefined : info.href}
-                      first={index === 0}
-                    />
-                  </li>
+  return (
+    <div className="w-full pb-24 sm:pb-32">
+      <PageHeader title={t('pageTitle')} lead={t('pageSubtitle')} />
+
+      <div className="container grid items-start gap-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+        {/* Coordonnées */}
+        <Reveal delay={0.04} className="space-y-12 lg:sticky lg:top-24">
+          {primaryEmail && (
+            <section aria-labelledby="contact-mail-title">
+              <h2 id="contact-mail-title" className="type-data text-tertiary-foreground">
+                {t('writeDirectly')}
+              </h2>
+              <a
+                href={primaryEmail.href}
+                className="mt-3 inline-block break-all font-[family-name:var(--font-display)] text-[clamp(1.5rem,2.6vw,2.125rem)] font-[750] leading-[1.05] tracking-[-0.02em] text-foreground underline decoration-[var(--head)] decoration-2 underline-offset-[0.2em] [font-stretch:108%] hover:decoration-[3px]"
+              >
+                {primaryEmail.value}
+              </a>
+            </section>
+          )}
+
+          {otherInfo.length > 0 && (
+            <section aria-labelledby="contact-info-title">
+              <h2 id="contact-info-title" className="sr-only">
+                {t('contactInformation')}
+              </h2>
+              <dl className="divide-y divide-hairline border-y border-hairline">
+                {otherInfo.map((info) => (
+                  <div key={info.label} className="flex items-baseline justify-between gap-6 py-4">
+                    <dt className="type-data text-tertiary-foreground">{info.label}</dt>
+                    <dd className="type-callout min-w-0 truncate text-right text-foreground">
+                      {info.href && info.href !== '#' ? (
+                        <a
+                          href={info.href}
+                          target={info.href.startsWith('http') ? '_blank' : undefined}
+                          rel={info.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                          className="underline-offset-4 hover:underline"
+                        >
+                          {info.value}
+                        </a>
+                      ) : (
+                        info.value.replace(/\s*\|\s*/g, ', ')
+                      )}
+                    </dd>
+                  </div>
                 ))}
-              </ul>
-            )}
-          </section>
+              </dl>
+            </section>
+          )}
 
           <section aria-labelledby="contact-social-title">
-            <GroupTitle id="contact-social-title">{t('socialNetworks')}</GroupTitle>
+            <h2 id="contact-social-title" className="type-data text-tertiary-foreground">
+              {t('socialNetworks')}
+            </h2>
             {socialLinks.length === 0 ? (
-              <p className="surface-card px-5 py-4 type-callout text-muted-foreground">{t('noSocialNetworks')}</p>
+              <p className="type-callout mt-3 text-muted-foreground">{t('noSocialNetworks')}</p>
             ) : (
-              <ul className="surface-card overflow-hidden">
-                {socialLinks.map((social, index) => (
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {socialLinks.map((social) => (
                   <li key={social.label}>
-                    <ListRow icon={social.icon} value={social.label} href={social.href} first={index === 0} />
+                    <a
+                      href={social.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-10 items-center gap-2 rounded-full border border-hairline px-4 type-callout font-semibold text-foreground transition-colors duration-200 hover:border-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <social.icon className="h-4 w-4" aria-hidden="true" />
+                      {social.label}
+                      <ArrowUpRight className="h-3.5 w-3.5 text-tertiary-foreground" aria-hidden="true" />
+                    </a>
                   </li>
                 ))}
               </ul>
             )}
           </section>
 
-          <section aria-labelledby="contact-availability-title">
-            <GroupTitle id="contact-availability-title">{t('availability')}</GroupTitle>
-            <div className="surface-card px-5 py-4">
-              <p className="inline-flex items-center gap-2 rounded-full bg-success/10 px-3 py-1 type-footnote font-medium text-success">
-                <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
+          <section aria-labelledby="contact-availability-title" className="flex items-start gap-3">
+            <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-success" aria-hidden="true" />
+            <div>
+              <h2 id="contact-availability-title" className="type-headline text-foreground">
                 {t('availableForProjects')}
-              </p>
-              <p className="mt-3 type-footnote text-muted-foreground">{t('responseTime')}</p>
+              </h2>
+              <p className="type-callout mt-1 text-muted-foreground">{t('responseTime')}</p>
             </div>
           </section>
         </Reveal>
 
         {/* Formulaire */}
-        <Reveal delay={0.12}>
-          <section className="surface-card p-6 sm:p-8" aria-labelledby="contact-form-title">
-            <h2 id="contact-form-title" className="type-title3 text-foreground">
+        <Reveal delay={0.1}>
+          <section className="surface-card p-6 sm:p-10" aria-labelledby="contact-form-title">
+            <h2 id="contact-form-title" className="type-title2 text-foreground">
               {t('sendMessage')}
             </h2>
-            <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+            <p className="type-callout mt-2 text-muted-foreground">{t('requiredHint')}</p>
+            <form onSubmit={handleSubmit} className="mt-8 space-y-5">
               <div className="grid gap-5 sm:grid-cols-2">
                 {renderField(
                   'name',
-                  <Input {...fieldProps('name')} required autoComplete="name" placeholder={t('form.namePlaceholder')} className="h-11" />
+                  <Input {...fieldProps('name')} required autoComplete="name" placeholder={t('form.namePlaceholder')} className="h-12" />
                 )}
                 {renderField(
                   'email',
@@ -303,39 +269,46 @@ export function ContactContentClient({ user }: ContactContentClientProps) {
                     required
                     autoComplete="email"
                     placeholder={t('form.emailPlaceholder')}
-                    className="h-11"
+                    className="h-12"
                   />
                 )}
               </div>
-              <div className="grid gap-5 sm:grid-cols-2">
-                {renderField(
-                  'phone',
-                  <Input {...fieldProps('phone')} type="tel" autoComplete="tel" placeholder={t('form.phonePlaceholder')} className="h-11" />
-                )}
-                {renderField(
-                  'company',
-                  <Input {...fieldProps('company')} autoComplete="organization" placeholder={t('form.companyPlaceholder')} className="h-11" />
-                )}
-              </div>
-              {renderField(
-                'website',
-                <Input {...fieldProps('website')} autoComplete="url" placeholder={t('form.websitePlaceholder')} className="h-11" />
-              )}
               {renderField(
                 'subject',
-                <Input {...fieldProps('subject')} required placeholder={t('form.subjectPlaceholder')} className="h-11" />
+                <Input {...fieldProps('subject')} required placeholder={t('form.subjectPlaceholder')} className="h-12" />
               )}
               {renderField(
                 'message',
-                <Textarea {...fieldProps('message')} required rows={7} placeholder={t('form.messagePlaceholder')} />
+                <Textarea {...fieldProps('message')} required rows={8} placeholder={t('form.messagePlaceholder')} />
               )}
-              <div className="pt-2">
-                <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={isBusy} aria-busy={isBusy || undefined}>
-                  {isBusy ? (
-                    <Loader2 className="animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Send aria-hidden="true" />
+
+              {/* Champs facultatifs, repliés pour ne pas alourdir le premier message */}
+              <details className="group rounded-[var(--radius)] border border-hairline" open={optionalFilled || undefined}>
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 type-callout font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                  {t('optionalFields')}
+                  <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform duration-300 group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <div className="space-y-5 border-t border-hairline px-4 pb-5 pt-4">
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    {renderField(
+                      'phone',
+                      <Input {...fieldProps('phone')} type="tel" autoComplete="tel" placeholder={t('form.phonePlaceholder')} className="h-12" />
+                    )}
+                    {renderField(
+                      'company',
+                      <Input {...fieldProps('company')} autoComplete="organization" placeholder={t('form.companyPlaceholder')} className="h-12" />
+                    )}
+                  </div>
+                  {renderField(
+                    'website',
+                    <Input {...fieldProps('website')} autoComplete="url" placeholder={t('form.websitePlaceholder')} className="h-12" />
                   )}
+                </div>
+              </details>
+
+              <div className="flex flex-wrap items-center gap-4 pt-2">
+                <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={isBusy} aria-busy={isBusy || undefined}>
+                  {isBusy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}
                   {isBusy ? t('form.sending') : t('form.send')}
                 </Button>
               </div>

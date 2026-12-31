@@ -2,7 +2,7 @@
   "Metadata": {
     "titleTemplate": "%s | Charbel SONON",
     "defaultTitle": "Charbel SONON | Portfolio - Full Stack Developer",
-    "defaultDescription": "Portfolio of Charbel SONON, full stack developer specialized in Angular, React, Next.js, Node.js, Java, TypeScript and many other modern web technologies. Discover my projects, experience and skills.",
+    "defaultDescription": "Portfolio of Charbel SONON, full stack developer: Angular, React, Next.js, Node.js, Java, TypeScript. Projects, experience and skills.",
     "siteName": "Portfolio - Charbel SONON",
     "ogImageAlt": "Charbel SONON - Full Stack Developer Portfolio"
   },
@@ -16,24 +16,35 @@
     "downloadInFrench": "Download in French"
   },
   "About": {
-    "pageTitle": "About Me",
+    "pageTitle": "About me",
     "myStory": "My Story",
-    "bioFallback": "Full stack developer passionate about building modern, efficient and accessible web applications.",
+    "bioFallback": "Full stack developer building modern, fast and accessible web applications.",
     "availableForProjects": "Available for projects",
-    "interestsTitle": "Centers of Interest",
+    "interestsTitle": "Interests",
     "interests": {
       "football": "Football",
       "music": "Music",
       "videoGames": "Video Games",
       "reading": "Reading"
     },
-    "errorPrefix": "Error loading information:"
+    "errorPrefix": "Error loading information:",
+    "contact": "Get in touch",
+    "resume": "Download my resume",
+    "facts": {
+      "role": "Role",
+      "location": "Based in",
+      "now": "Right now",
+      "status": "Status"
+    },
+    "graphTitle": "My journey",
+    "graphLead": "Education, experience and certifications on one timeline. Click an item to see the details.",
+    "lead": "Full stack developer based in Paris. Here is my background, what I do today and what interests me outside of code."
   },
   "Experience": {
-    "heroTitle": "Professional Journey",
-    "heroSubtitle": "Discover my professional experiences and the skills I've developed throughout my career",
+    "heroTitle": "Experience",
+    "heroSubtitle": "My professional experience, from most recent to oldest, with my responsibilities and the technologies I used.",
     "downloadResume": "Download Resume",
-    "timelineTitle": "Career Timeline",
+    "timelineTitle": "Career",
     "timelineSubtitle": "A chronological journey through my professional experiences",
     "present": "Present",
     "employmentTypes": {
@@ -46,8 +57,8 @@
       "VOLUNTEER": "Volunteer"
     },
     "skillsTitle": "Technical Skills",
-    "skillsSubtitle": "The technologies and tools I work with to bring ideas to life",
-    "skillsCount": "{count} skills",
+    "skillsSubtitle": "The languages, frameworks and tools I use, grouped by area.",
+    "skillsCount": "{count, plural, one {# skill} other {# skills}}",
     "levels": {
       "BEGINNER": "Beginner",
       "INTERMEDIATE": "Intermediate",
@@ -55,14 +66,22 @@
       "EXPERT": "Expert"
     },
     "softSkillsTitle": "Soft Skills",
-    "softSkillsSubtitle": "The personal qualities and interpersonal skills that drive collaboration and success",
-    "softSkillsList": ["Time management", "Teamwork", "Troubleshooting", "Communication", "Adaptability", "Creativity", "Leadership"],
+    "softSkillsSubtitle": "The qualities I bring to a team.",
+    "softSkillsList": [
+      "Time management",
+      "Teamwork",
+      "Troubleshooting",
+      "Communication",
+      "Adaptability",
+      "Creativity",
+      "Leadership"
+    ],
     "errorPrefix": "Error loading experience:"
   },
   "Education": {
-    "heroTitle": "Educational Journey",
-    "heroSubtitle": "My academic background and continuous learning path that shaped my knowledge and skills",
-    "timelineTitle": "Academic Timeline",
+    "heroTitle": "Education",
+    "heroSubtitle": "My academic background, from high school in Benin to a master's degree in Paris.",
+    "timelineTitle": "Education",
     "timelineSubtitle": "A chronological journey through my educational milestones and achievements",
     "present": "Present",
     "highlightsTitle": "Academic Highlights",
@@ -70,11 +89,16 @@
     "degreesObtained": "Degrees Obtained",
     "gradedAchievements": "Graded Achievements",
     "yearsOfLearning": "Years of Learning",
-    "errorPrefix": "Error loading education:"
+    "errorPrefix": "Error loading education:",
+    "empty": "No education entry yet.",
+    "nextTitle": "See also",
+    "nextLead": "My certifications add to this education, and my work experience shows how I put it into practice.",
+    "nextCerts": "Certifications",
+    "nextWork": "Experience"
   },
   "Certifications": {
     "heroTitle": "Certifications",
-    "heroSubtitle": "Professional certifications and credentials that validate my skills and continuous learning",
+    "heroSubtitle": "The certifications and credentials I have earned, sorted by year.",
     "noExpiry": "No expiration",
     "issued": "Issued",
     "expires": "Expires",
@@ -84,7 +108,7 @@
     "closeEnlargedImage": "Close enlarged image",
     "credentialId": "Credential ID",
     "noItemsFound": "No certifications added yet",
-    "noResultsFound": "No certifications match your filters",
+    "noResultsFound": "No certification matches these filters.",
     "errorPrefix": "Error loading certifications:",
     "showIncluded": "Show {count} included certifications",
     "hideIncluded": "Hide included certifications",
@@ -92,10 +116,13 @@
     "searchPlaceholder": "Search by name or issuer...",
     "previous": "Previous",
     "next": "Next",
-    "showingRange": "Showing {start}-{end} of {total} certifications"
+    "showingRange": "Showing {start}-{end} of {total} certifications",
+    "filterLabel": "Filter by issuer",
+    "count": "{count, plural, one {# certification} other {# certifications}}",
+    "verifyShort": "Verify"
   },
   "Projects": {
-    "pageTitle": "Completed projects",
+    "pageTitle": "Projects",
     "errorPrefix": "Error loading projects:",
     "all": "All",
     "status": {
@@ -111,7 +138,12 @@
     "previous": "Previous",
     "next": "Next",
     "showingRange": "Showing {start}-{end} of {total} projects",
-    "inCategory": " in category \"{category}\""
+    "inCategory": " in category \"{category}\"",
+    "lead": "Client work, school projects and personal projects. Each page describes the project, the technologies used and, when available, links to the code and the demo.",
+    "filterLabel": "Filter by category",
+    "count": "{count, plural, one {# project} other {# projects}}",
+    "empty": "No project in this category yet.",
+    "stack": "Stack"
   },
   "ProjectDetail": {
     "back": "Back",
@@ -138,16 +170,21 @@
     "actions": "Actions",
     "notFound": "Project not found",
     "errorLoading": "Error loading",
-    "errorPrefix": "Unable to load project details:"
+    "errorPrefix": "Unable to load project details:",
+    "dates": "Dates",
+    "talkAboutIt": "A similar project? Get in touch"
   },
   "BlogList": {
     "pageTitle": "Blog",
-    "pageSubtitle": "My thoughts on development, technologies and innovation",
+    "pageSubtitle": "Articles about web development, the tools I use and what I learn on my projects.",
     "searchPlaceholder": "Search articles...",
     "allTags": "All",
     "minRead": "{minutes} min read",
-    "noItemsFound": "No items found",
-    "errorPrefix": "Error loading articles:"
+    "noItemsFound": "No article matches this search.",
+    "errorPrefix": "Error loading articles:",
+    "filterLabel": "Filter by tag",
+    "empty": "No article published yet.",
+    "clearFilters": "Clear filters"
   },
   "BlogDetail": {
     "notFound": "Item not found",
@@ -157,8 +194,8 @@
   },
   "Contact": {
     "pageTitle": "Contact",
-    "pageSubtitle": "Want to discuss a project or just say hello? Do not hesitate to contact me!",
-    "sendMessage": "Send me a message",
+    "pageSubtitle": "A project, a job offer or just a question? Write to me and I'll get back to you quickly.",
+    "sendMessage": "Send a message",
     "form": {
       "name": "Name *",
       "namePlaceholder": "Your name",
@@ -192,7 +229,10 @@
     "availability": "Availability",
     "availableForProjects": "Available for new projects",
     "responseTime": "I usually respond within 24 hours",
-    "errorPrefix": "Error loading contact information:"
+    "errorPrefix": "Error loading contact information:",
+    "writeDirectly": "By email",
+    "requiredHint": "Fields marked * are required.",
+    "optionalFields": "Phone, company, website (optional)"
   },
   "Chatbot": {
     "title": "Ask about Charbel",
@@ -229,43 +269,85 @@
     "blogSuffix": "Blog | Charbel SONON",
     "about": {
       "title": "About - Charbel SONON | Full Stack Developer",
-      "description": "Learn more about Charbel SONON, a full stack developer with expertise in modern web technologies and a passion for innovation.",
-      "keywords": ["about", "profile", "skills", "background"]
+      "description": "The background of Charbel SONON, full stack developer based in Paris: education, experience and interests.",
+      "keywords": [
+        "about",
+        "profile",
+        "skills",
+        "background"
+      ]
     },
     "experience": {
       "title": "Professional Experience - Charbel SONON",
-      "description": "Discover Charbel SONON's professional experience, background, assignments, projects and responsibilities in development.",
-      "keywords": ["experience", "career", "assignments", "professional projects"]
+      "description": "Charbel SONON's jobs as a full stack developer: companies, dates, missions and the technologies used.",
+      "keywords": [
+        "experience",
+        "career",
+        "assignments",
+        "professional projects"
+      ]
     },
     "education": {
       "title": "Education & Training - Charbel SONON",
       "description": "Educational background and training of Charbel SONON in software development, web and IT technologies.",
-      "keywords": ["education", "training", "degrees", "certifications"]
+      "keywords": [
+        "education",
+        "training",
+        "degrees",
+        "certifications"
+      ]
     },
     "projects": {
       "title": "Projects - Charbel SONON | Portfolio",
-      "description": "Explore the projects built by Charbel SONON: software, web applications, APIs, responsive websites and innovative solutions.",
-      "keywords": ["projects", "achievements", "web applications", "portfolio", "software"]
+      "description": "Projects by Charbel SONON: web applications, APIs and sites, with their stack and links.",
+      "keywords": [
+        "projects",
+        "achievements",
+        "web applications",
+        "portfolio",
+        "software"
+      ]
     },
     "blog": {
       "title": "Blog - Charbel SONON | Tech Articles",
-      "description": "Articles and tutorials on web development, modern technologies and best practices by Charbel SONON.",
-      "keywords": ["blog", "articles", "tutorials", "web development", "tech"]
+      "description": "Articles by Charbel SONON on web development and the tools he uses every day.",
+      "keywords": [
+        "blog",
+        "articles",
+        "tutorials",
+        "web development",
+        "tech"
+      ]
     },
     "contact": {
       "title": "Contact - Charbel SONON | Full Stack Developer",
-      "description": "Contact Charbel SONON for your web and software development projects, collaborations or professional opportunities.",
-      "keywords": ["contact", "collaboration", "freelance", "assignment"]
+      "description": "Write to Charbel SONON about a web project, a contract or a job.",
+      "keywords": [
+        "contact",
+        "collaboration",
+        "freelance",
+        "assignment"
+      ]
     },
     "githubStats": {
       "title": "Statistics - Charbel SONON",
-      "description": "Check out Charbel SONON's development statistics: contributions, open source projects and development activity.",
-      "keywords": ["github", "statistics", "open source", "contributions"]
+      "description": "Charbel SONON's development activity: repositories, commits this year and coding time by language.",
+      "keywords": [
+        "github",
+        "statistics",
+        "open source",
+        "contributions"
+      ]
     },
     "certifications": {
       "title": "Certifications - Charbel SONON",
       "description": "Professional certifications and credentials earned by Charbel SONON in software development and web technologies.",
-      "keywords": ["certifications", "credentials", "badges", "professional development"]
+      "keywords": [
+        "certifications",
+        "credentials",
+        "badges",
+        "professional development"
+      ]
     }
   },
   "Nav": {
@@ -304,13 +386,15 @@
     "linkedin": "LinkedIn",
     "twitter": "Twitter",
     "website": "Website",
-    "contact": "Contact"
+    "contact": "Contact",
+    "tagline": "Full stack developer based in Paris.",
+    "writeMe": "Contact me"
   },
   "Home": {
     "hero": {
       "greeting": "Hello, I'm",
       "role": "Full Stack Developer",
-      "bioFallback": "Passionate about creating modern, efficient and accessible web applications. I transform ideas into digital experiences that make a difference.",
+      "bioFallback": "Full stack developer building modern, fast and accessible web applications.",
       "jobTitle": "Full Stack Developer",
       "personSchemaBioFallback": "Full stack developer passionate about modern web technologies",
       "websiteSchemaDescription": "Portfolio of Charbel SONON, full stack developer",
@@ -319,7 +403,8 @@
       "downloadToast": "CV download in progress...",
       "downloadSuccess": "Resume download completed !",
       "availableForOpportunities": "Available for opportunities",
-      "profileAlt": "Profile picture"
+      "profileAlt": "Profile picture",
+      "contact": "Get in touch"
     },
     "error": {
       "title": "An error has occurred",
@@ -339,18 +424,23 @@
       "viewAll": "View All Education"
     },
     "projects": {
-      "title": "Featured Projects",
-      "subtitle": "Discover the projects I've created with passion and dedication",
+      "title": "Featured projects",
+      "subtitle": "A selection of projects I have worked on.",
       "moreTech": "+{count} more",
-      "exploreProject": "Explore Project",
-      "viewAll": "View All Projects"
+      "exploreProject": "Open the project",
+      "viewAll": "View All Projects",
+      "stack": "Technologies",
+      "live": "Live",
+      "code": "Code"
     },
     "blog": {
-      "title": "Latest Insights",
+      "title": "Latest articles",
       "subtitle": "Thoughts, tutorials, and insights from my development journey",
       "published": "Published {date}",
       "readArticle": "Read Article",
-      "viewAll": "View All Articles"
+      "viewAll": "All articles",
+      "minRead": "{minutes} min read",
+      "empty": "No article published yet."
     },
     "cta": {
       "titlePrefix": "Ready to",
@@ -361,6 +451,41 @@
       "statsProjects": "Projects Completed",
       "statsClients": "Happy Clients",
       "statsExperience": "Years Experience"
+    },
+    "now": {
+      "title": "Right now",
+      "lead": "My current job and studies.",
+      "since": "since {date}",
+      "read": "Read the details",
+      "story": "See my full journey"
+    },
+    "certs": {
+      "title": "Certifications",
+      "viewAll": "See all {count}",
+      "empty": "No certification yet."
+    },
+    "close": {
+      "title": "Let's work together",
+      "subtitle": "Have a project or a position to fill? Write to me and I'll get back to you quickly.",
+      "contact": "Contact me",
+      "responseTime": "Usually answers within 24 hours"
     }
+  },
+  "Graph": {
+    "title": "Timeline of {name}'s journey: education, experience and certifications up to today",
+    "present": "Present",
+    "head": "Today",
+    "hint": "Hover or tap an item to see the details. Click a category to show it on its own.",
+    "lanes": {
+      "work": "Experience",
+      "edu": "Education",
+      "cert": "Certifications"
+    },
+    "ongoing": "in progress",
+    "laneTitle": "{lane} timeline up to today",
+    "hintSingle": "Hover or tap an item to see the details.",
+    "stack": "Stack",
+    "years": "{count, plural, one {# yr} other {# yrs}}",
+    "months": "{count, plural, one {# mo} other {# mos}}"
   }
 }

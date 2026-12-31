@@ -1,0 +1,851 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-30T22:31:15+00:00",
+  "title": "Design System: Portfolio charbelsnn.com",
+  "extensions": {
+    "colorMeta": {
+      "head": {
+        "role": "primary",
+        "displayName": "Cobalt HEAD",
+        "canonical": "oklch(48.5% 0.245 266.6)",
+        "tonalRamp": [
+          "#0a0052",
+          "#0a0082",
+          "#1321b4",
+          "#2546e8",
+          "#4773ff",
+          "#6e9cff",
+          "#97c4ff",
+          "#c3ecff"
+        ],
+        "purpose": "Le présent et l'accent interactif : HEAD, liens, focus, sélection."
+      },
+      "head-dark": {
+        "role": "primary",
+        "displayName": "Cobalt HEAD (nuit)",
+        "canonical": "oklch(74.3% 0.132 271.4)",
+        "tonalRamp": [
+          "#040724",
+          "#182149",
+          "#313e71",
+          "#4d5c9b",
+          "#6a7dc7",
+          "#889ff6",
+          "#adc5ff",
+          "#d4ebff"
+        ],
+        "purpose": "HEAD et accent interactif en sombre et sur le champ d'encre."
+      },
+      "lane-edu": {
+        "role": "secondary",
+        "displayName": "Violet Formation",
+        "canonical": "oklch(49.0% 0.222 283.8)",
+        "tonalRamp": [
+          "#120048",
+          "#260075",
+          "#3f19a5",
+          "#5b3cd7",
+          "#7869f2",
+          "#9992ff",
+          "#bdbaff",
+          "#e3e3ff"
+        ],
+        "purpose": "Voie Formation : branches, nœuds, dates, étiquettes."
+      },
+      "lane-edu-dark": {
+        "role": "secondary",
+        "displayName": "Violet Formation (nuit)",
+        "canonical": "oklch(73.4% 0.148 289.7)",
+        "tonalRamp": [
+          "#0c0326",
+          "#261b4b",
+          "#423673",
+          "#61549e",
+          "#8273cb",
+          "#a493fa",
+          "#c8baff",
+          "#ede1ff"
+        ],
+        "purpose": "Voie Formation en sombre."
+      },
+      "lane-work": {
+        "role": "secondary",
+        "displayName": "Vert Expérience",
+        "canonical": "oklch(51.2% 0.117 158.1)",
+        "tonalRamp": [
+          "#001301",
+          "#003112",
+          "#00512c",
+          "#017447",
+          "#41956a",
+          "#6fb78e",
+          "#9bdab5",
+          "#c7fedd"
+        ],
+        "purpose": "Voie Expérience ; même valeur que le statut succès."
+      },
+      "lane-work-dark": {
+        "role": "secondary",
+        "displayName": "Vert Expérience (nuit)",
+        "canonical": "oklch(76.5% 0.156 159.1)",
+        "tonalRamp": [
+          "#001302",
+          "#003115",
+          "#00512d",
+          "#007548",
+          "#179a64",
+          "#34c182",
+          "#66e6a6",
+          "#9dffcf"
+        ],
+        "purpose": "Voie Expérience en sombre."
+      },
+      "lane-cert": {
+        "role": "tertiary",
+        "displayName": "Magenta Certifications",
+        "canonical": "oklch(52.1% 0.187 2.8)",
+        "tonalRamp": [
+          "#2c0007",
+          "#54001e",
+          "#7f003a",
+          "#ad1b57",
+          "#d14b79",
+          "#f1789c",
+          "#ffa3c1",
+          "#ffcee7"
+        ],
+        "purpose": "Voie Certifications : losanges sur le tronc, page Certifications."
+      },
+      "lane-cert-dark": {
+        "role": "tertiary",
+        "displayName": "Magenta Certifications (nuit)",
+        "canonical": "oklch(75.6% 0.167 354.5)",
+        "tonalRamp": [
+          "#20000d",
+          "#450928",
+          "#6c2345",
+          "#963d65",
+          "#c35887",
+          "#f175ab",
+          "#ff9ccf",
+          "#ffc7f4"
+        ],
+        "purpose": "Voie Certifications en sombre."
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Papier froid",
+        "canonical": "oklch(97.0% 0.003 264.5)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242526",
+          "#414243",
+          "#606163",
+          "#818284",
+          "#a4a5a7",
+          "#c8c9cb",
+          "#edeef0"
+        ],
+        "purpose": "Fond de page clair."
+      },
+      "paper-dark": {
+        "role": "neutral",
+        "displayName": "Nuit froide",
+        "canonical": "oklch(15.9% 0.009 264.3)",
+        "tonalRamp": [
+          "#090b0f",
+          "#23252a",
+          "#3f4247",
+          "#5f6167",
+          "#7f8288",
+          "#a2a5ab",
+          "#c6c9cf",
+          "#ebeef5"
+        ],
+        "purpose": "Fond de page sombre."
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Carte",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ],
+        "purpose": "Cartes, popovers, lignes sur fond."
+      },
+      "card-dark": {
+        "role": "neutral",
+        "displayName": "Carte (nuit)",
+        "canonical": "oklch(20.0% 0.013 264.2)",
+        "tonalRamp": [
+          "#080b11",
+          "#22252c",
+          "#3e4249",
+          "#5d6169",
+          "#7e828a",
+          "#a1a5ad",
+          "#c5c9d2",
+          "#eaeff7"
+        ],
+        "purpose": "Cartes en sombre."
+      },
+      "elevated-dark": {
+        "role": "neutral",
+        "displayName": "Surélevé (nuit)",
+        "canonical": "oklch(23.5% 0.017 264.2)",
+        "tonalRamp": [
+          "#080b12",
+          "#21252d",
+          "#3e424b",
+          "#5c616b",
+          "#7d828d",
+          "#a0a5b0",
+          "#c4c9d4",
+          "#e9effa"
+        ],
+        "purpose": "Popovers et repli opaque des matériaux en sombre."
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Encre",
+        "canonical": "oklch(16.3% 0.014 264.1)",
+        "tonalRamp": [
+          "#080b11",
+          "#22252c",
+          "#3e4249",
+          "#5d6169",
+          "#7e828b",
+          "#a1a5ae",
+          "#c5c9d2",
+          "#eaeff8"
+        ],
+        "purpose": "Texte principal clair, fond des actions principales, champ d'encre."
+      },
+      "ink-field-dark": {
+        "role": "neutral",
+        "displayName": "Encre profonde",
+        "canonical": "oklch(12.2% 0.006 261.6)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#232528",
+          "#404245",
+          "#5f6165",
+          "#808286",
+          "#a3a5a9",
+          "#c7c9cd",
+          "#eceff3"
+        ],
+        "purpose": "Champ d'encre du pied en sombre."
+      },
+      "ink-foreground": {
+        "role": "neutral",
+        "displayName": "Papier sur encre",
+        "canonical": "oklch(95.5% 0.006 264.5)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#242528",
+          "#404245",
+          "#5f6165",
+          "#808286",
+          "#a3a5a9",
+          "#c7c9cd",
+          "#eceef2"
+        ],
+        "purpose": "Texte du champ d'encre ; action principale en sombre."
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Gris sur encre",
+        "canonical": "oklch(73.4% 0.020 265.9)",
+        "tonalRamp": [
+          "#070b14",
+          "#20252f",
+          "#3d424d",
+          "#5c616d",
+          "#7d828f",
+          "#9fa5b2",
+          "#c3c9d7",
+          "#e8effc"
+        ],
+        "purpose": "Texte secondaire du champ d'encre."
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Section grisée",
+        "canonical": "oklch(94.9% 0.006 264.5)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#242528",
+          "#404245",
+          "#5f6165",
+          "#808286",
+          "#a3a5a9",
+          "#c7c9cd",
+          "#eceef2"
+        ],
+        "purpose": "Sections groupées, fond du tableau de bord."
+      },
+      "muted-dark": {
+        "role": "neutral",
+        "displayName": "Section grisée (nuit)",
+        "canonical": "oklch(18.6% 0.011 260.6)",
+        "tonalRamp": [
+          "#080b10",
+          "#22252b",
+          "#3f4248",
+          "#5e6168",
+          "#7e8389",
+          "#a1a5ac",
+          "#c5c9d1",
+          "#eaeff6"
+        ],
+        "purpose": "Sections groupées en sombre."
+      },
+      "secondary": {
+        "role": "neutral",
+        "displayName": "Gris secondaire",
+        "canonical": "oklch(93.4% 0.007 268.5)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#242529",
+          "#404246",
+          "#5f6165",
+          "#808287",
+          "#a3a5aa",
+          "#c7c9ce",
+          "#eceef3"
+        ],
+        "purpose": "Bouton secondaire."
+      },
+      "secondary-dark": {
+        "role": "neutral",
+        "displayName": "Gris secondaire (nuit)",
+        "canonical": "oklch(27.6% 0.020 264.2)",
+        "tonalRamp": [
+          "#070b14",
+          "#20252f",
+          "#3d424d",
+          "#5b616d",
+          "#7c828f",
+          "#9fa5b2",
+          "#c3c9d7",
+          "#e8effc"
+        ],
+        "purpose": "Bouton secondaire en sombre."
+      },
+      "muted-foreground": {
+        "role": "neutral",
+        "displayName": "Texte secondaire",
+        "canonical": "oklch(42.3% 0.025 264.3)",
+        "tonalRamp": [
+          "#070b13",
+          "#202530",
+          "#3c424f",
+          "#5b616f",
+          "#7c828f",
+          "#9fa5b1",
+          "#c4c9d4",
+          "#eaeff8"
+        ],
+        "purpose": "Chapeaux, descriptions."
+      },
+      "muted-foreground-dark": {
+        "role": "neutral",
+        "displayName": "Texte secondaire (nuit)",
+        "canonical": "oklch(74.7% 0.020 265.9)",
+        "tonalRamp": [
+          "#070b14",
+          "#20252f",
+          "#3d424d",
+          "#5c616d",
+          "#7d828f",
+          "#9fa5b2",
+          "#c3c9d7",
+          "#e8effc"
+        ],
+        "purpose": "Chapeaux, descriptions en sombre."
+      },
+      "tertiary-foreground": {
+        "role": "neutral",
+        "displayName": "Texte tertiaire",
+        "canonical": "oklch(49.5% 0.024 264.3)",
+        "tonalRamp": [
+          "#080b12",
+          "#20252f",
+          "#3c424e",
+          "#5a616f",
+          "#7c8290",
+          "#9fa5b1",
+          "#c4c9d4",
+          "#eaeff8"
+        ],
+        "purpose": "Dates, métadonnées, années du graphe."
+      },
+      "tertiary-foreground-dark": {
+        "role": "neutral",
+        "displayName": "Texte tertiaire (nuit)",
+        "canonical": "oklch(66.6% 0.024 265.7)",
+        "tonalRamp": [
+          "#090b11",
+          "#22252d",
+          "#3d424c",
+          "#5c616d",
+          "#7c8290",
+          "#9ea5b4",
+          "#c3c9d7",
+          "#e9effb"
+        ],
+        "purpose": "Métadonnées en sombre."
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Bordure",
+        "canonical": "oklch(89.7% 0.010 261.8)",
+        "tonalRamp": [
+          "#090b10",
+          "#22252a",
+          "#3f4248",
+          "#5e6167",
+          "#7f8289",
+          "#a1a5ac",
+          "#c5c9d0",
+          "#ebeff6"
+        ],
+        "purpose": "Bordure par défaut."
+      },
+      "border-dark": {
+        "role": "neutral",
+        "displayName": "Bordure (nuit)",
+        "canonical": "oklch(28.8% 0.020 264.2)",
+        "tonalRamp": [
+          "#070b14",
+          "#20252f",
+          "#3d424d",
+          "#5c616d",
+          "#7c828f",
+          "#9fa5b2",
+          "#c3c9d6",
+          "#e8effc"
+        ],
+        "purpose": "Bordure en sombre."
+      },
+      "input": {
+        "role": "neutral",
+        "displayName": "Bordure de champ",
+        "canonical": "oklch(85.1% 0.015 264.5)",
+        "tonalRamp": [
+          "#080b12",
+          "#21252d",
+          "#3e424a",
+          "#5d616a",
+          "#7e828c",
+          "#a0a5af",
+          "#c4c9d3",
+          "#e9eff9"
+        ],
+        "purpose": "Champs et bouton outline."
+      },
+      "input-dark": {
+        "role": "neutral",
+        "displayName": "Bordure de champ (nuit)",
+        "canonical": "oklch(34.8% 0.023 264.2)",
+        "tonalRamp": [
+          "#070b13",
+          "#20252f",
+          "#3c424e",
+          "#5c616d",
+          "#7d828d",
+          "#a0a5af",
+          "#c5c9d2",
+          "#ebeff6"
+        ],
+        "purpose": "Champs en sombre."
+      },
+      "warning": {
+        "role": "status",
+        "displayName": "Ambre avertissement",
+        "canonical": "oklch(51.0% 0.139 48.0)",
+        "tonalRamp": [
+          "#260000",
+          "#4b0800",
+          "#732600",
+          "#9c4200",
+          "#be6838",
+          "#de8f65",
+          "#ffb691",
+          "#ffdebe"
+        ],
+        "purpose": "Statut à compléter."
+      },
+      "warning-dark": {
+        "role": "status",
+        "displayName": "Ambre avertissement (nuit)",
+        "canonical": "oklch(81.0% 0.152 69.3)",
+        "tonalRamp": [
+          "#1a0400",
+          "#3c1c00",
+          "#613700",
+          "#885400",
+          "#b17319",
+          "#dd9331",
+          "#ffb651",
+          "#ffde88"
+        ],
+        "purpose": "Statut à compléter en sombre."
+      },
+      "destructive": {
+        "role": "status",
+        "displayName": "Rouge destructif",
+        "canonical": "oklch(52.3% 0.203 27.0)",
+        "tonalRamp": [
+          "#310000",
+          "#5b0000",
+          "#880000",
+          "#b70814",
+          "#dc463f",
+          "#fc766a",
+          "#ffa295",
+          "#ffcec1"
+        ],
+        "purpose": "Erreurs, suppression, expiré."
+      },
+      "destructive-dark": {
+        "role": "status",
+        "displayName": "Rouge destructif (nuit)",
+        "canonical": "oklch(68.7% 0.202 26.6)",
+        "tonalRamp": [
+          "#2a0000",
+          "#520000",
+          "#7e0b10",
+          "#ac2a28",
+          "#dc4640",
+          "#ff695f",
+          "#ff978a",
+          "#ffc4b7"
+        ],
+        "purpose": "Erreurs en sombre."
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Filet",
+        "purpose": "Séparateurs et bords de carte (encre à 10 %)."
+      },
+      "hairline-dark": {
+        "role": "neutral",
+        "displayName": "Filet (nuit)",
+        "purpose": "Séparateurs en sombre."
+      },
+      "grid-line": {
+        "role": "neutral",
+        "displayName": "Trame",
+        "purpose": "Papier millimétré du graphe (encre à 7 %)."
+      },
+      "grid-line-dark": {
+        "role": "neutral",
+        "displayName": "Trame (nuit)",
+        "purpose": "Papier millimétré en sombre."
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Nom sur l'accueil et titre de fermeture de l'accueil, rien d'autre. Plafond 6rem."
+      },
+      "title1": {
+        "displayName": "Title1",
+        "purpose": "h1 de page (PageHeader), grandes sections, projet mis en avant, h1 du tableau de bord."
+      },
+      "title2": {
+        "displayName": "Title2",
+        "purpose": "Titres de l'index des projets, branches en cours, connexion."
+      },
+      "title3": {
+        "displayName": "Title3",
+        "purpose": "Entrées du rail, cartes, articles."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Titres de ligne de liste, libellés de groupe du tableau de bord."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Chapeau sous un titre, en texte secondaire."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Descriptions longues, 62 à 68ch."
+      },
+      "callout": {
+        "displayName": "Callout",
+        "purpose": "Texte de carte, organisation, bio courte."
+      },
+      "footnote": {
+        "displayName": "Footnote",
+        "purpose": "Métadonnées, aide de champ."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Mentions du pied."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Dates, durées, compteurs, numéros d'index : données réelles, jamais un sur-titre."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-card",
+        "value": "0 1px 2px rgb(11 14 20 / 0.05)",
+        "valueDark": "0 0 0 1px rgb(255 255 255 / 0.02)",
+        "purpose": "Cartes au repos."
+      },
+      {
+        "name": "shadow-raised",
+        "value": "0 2px 6px rgb(11 14 20 / 0.06), 0 14px 32px rgb(11 14 20 / 0.09)",
+        "valueDark": "0 2px 8px rgb(0 0 0 / 0.45), 0 16px 40px rgb(0 0 0 / 0.5)",
+        "purpose": "Carte cliquable au survol, fiche du graphe, notifications."
+      },
+      {
+        "name": "shadow-sheet",
+        "value": "0 8px 24px rgb(11 14 20 / 0.1), 0 32px 64px rgb(11 14 20 / 0.16)",
+        "valueDark": "0 16px 48px rgb(0 0 0 / 0.6)",
+        "purpose": "Menu mobile, panneaux."
+      },
+      {
+        "name": "commit-node-ring",
+        "value": "0 0 0 3px var(--background)",
+        "purpose": "Anneau couleur du fond autour des nœuds de commit."
+      }
+    ],
+    "materials": [
+      {
+        "name": "material-chrome",
+        "value": "rgb(244 245 247 / 0.78); backdrop-filter: saturate(180%) blur(20px)",
+        "valueDark": "rgb(11 13 17 / 0.76)",
+        "purpose": "En-tête collant."
+      },
+      {
+        "name": "material-thick",
+        "value": "rgb(236 238 242 / 0.86); backdrop-filter: saturate(160%) blur(32px)",
+        "valueDark": "rgb(19 22 28 / 0.86)",
+        "purpose": "Barre latérale du tableau de bord."
+      },
+      {
+        "name": "material-sheet",
+        "value": "rgb(255 255 255 / 0.9); backdrop-filter: saturate(180%) blur(40px)",
+        "valueDark": "rgb(26 30 38 / 0.92)",
+        "purpose": "Menu mobile, menus flottants."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-apple",
+        "value": "cubic-bezier(0.28, 0.11, 0.32, 1)",
+        "purpose": "Boutons."
+      },
+      {
+        "name": "ease-out-quint",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Cartes cliquables, vignettes."
+      },
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Tracé du tronc et des branches."
+      },
+      {
+        "name": "spring-default",
+        "value": "spring, bounce 0, 0.45s",
+        "purpose": "Transitions par défaut."
+      },
+      {
+        "name": "spring-snappy",
+        "value": "spring, bounce 0, 0.3s",
+        "purpose": "Filtres et sélections partagées (layoutId)."
+      },
+      {
+        "name": "spring-sheet",
+        "value": "spring, bounce 0.15, 0.4s",
+        "purpose": "Menu mobile."
+      },
+      {
+        "name": "reveal",
+        "value": "opacity 0 → 1, y 16px → 0, 0.7s, échelonnement ≤ 0.06s",
+        "purpose": "Apparition des blocs."
+      },
+      {
+        "name": "graph-draw",
+        "value": "tronc 1.5s, branches 0.8s au passage du tronc, HEAD à 85 %",
+        "purpose": "Tracé du graphe ; désactivé si mouvement réduit."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "graph-compact",
+        "value": "640px (largeur mesurée du graphe)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Bouton principal (pilule encre)",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Action principale, une par zone : encre pleine en clair, papier en sombre.",
+      "html": "<button class=\"ds-btn-primary\">Me contacter</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 20px;border:none;border-radius:999px;background:var(--primary-fill,#0b0e14);color:var(--primary-foreground,#fff);font-family: var(--font-display, 'Mona Sans', system-ui, sans-serif);font-weight:600;font-stretch:104%;font-size:15px;letter-spacing:-0.004em;cursor:pointer;transition:transform 200ms cubic-bezier(0.28,0.11,0.32,1),background-color 200ms cubic-bezier(0.28,0.11,0.32,1);}.ds-btn-primary:hover{background:color-mix(in srgb,var(--primary-fill,#0b0e14) 84%,var(--head,#2343e6));}.ds-btn-primary:active{transform:scale(0.97);transition-duration:100ms;}.ds-btn-primary:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ring,#2343e6) 40%,transparent);}"
+    },
+    {
+      "name": "Bouton teinté",
+      "kind": "button",
+      "refersTo": "button-tinted",
+      "description": "Action secondaire teintée de cobalt (couleur de HEAD).",
+      "html": "<button class=\"ds-btn-tinted\">Voir le projet</button>",
+      "css": ".ds-btn-tinted{display:inline-flex;align-items:center;height:40px;padding:0 20px;border:none;border-radius:999px;background:color-mix(in srgb,var(--primary,#2343e6) 10%,transparent);color:var(--primary,#2343e6);font-family: var(--font-display, 'Mona Sans', system-ui, sans-serif);font-weight:600;font-stretch:104%;font-size:15px;cursor:pointer;transition:transform 200ms,background-color 200ms;}.ds-btn-tinted:hover{background:color-mix(in srgb,var(--primary,#2343e6) 15%,transparent);}.ds-btn-tinted:active{transform:scale(0.97);}.ds-btn-tinted:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ring,#2343e6) 40%,transparent);}"
+    },
+    {
+      "name": "Bouton contour",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Action discrète à côté de l'action principale.",
+      "html": "<button class=\"ds-btn-outline\">Télécharger le CV</button>",
+      "css": ".ds-btn-outline{display:inline-flex;align-items:center;height:40px;padding:0 20px;border:1px solid var(--input,#c9ced8);border-radius:999px;background:transparent;color:var(--foreground,#0b0e14);font-family: var(--font-display, 'Mona Sans', system-ui, sans-serif);font-weight:600;font-stretch:104%;font-size:15px;cursor:pointer;transition:transform 200ms,background-color 200ms;}.ds-btn-outline:hover{background:color-mix(in srgb,var(--foreground,#0b0e14) 4%,transparent);}.ds-btn-outline:active{transform:scale(0.97);}.ds-btn-outline:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ring,#2343e6) 40%,transparent);}"
+    },
+    {
+      "name": "Étiquettes de référence",
+      "kind": "chip",
+      "refersTo": "ref-tag",
+      "description": "Pilule au trait de la couleur de voie ; pleine pour HEAD et « en cours ».",
+      "html": "<span class=\"ds-ref ds-lane-work\">CDI</span> <span class=\"ds-ref ds-lane-work ds-ref-solid\">en cours</span> <span class=\"ds-ref ds-lane-head ds-ref-solid\">HEAD</span>",
+      "css": ".ds-lane-work{--lane:var(--lane-work,#0a7a4c);}.ds-lane-head{--lane:var(--head,#2343e6);}.ds-ref{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;border:1.5px solid var(--lane,#0b0e14);color:var(--lane,#0b0e14);font-family: var(--font-display, 'Mona Sans', system-ui, sans-serif);font-size:12px;font-weight:650;font-stretch:96%;letter-spacing:0.01em;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums;}.ds-ref-solid{background:var(--lane,#0b0e14);color:var(--card,#fff);}"
+    },
+    {
+      "name": "Carte cliquable",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Carte entière en lien : filet, ombre d'un pixel, soulèvement de 2 px au survol, appui 0,985.",
+      "html": "<a class=\"ds-card\" href=\"#\"><h3 class=\"ds-card-title\">Fineasy</h3><p class=\"ds-card-text\">Gestion financière pour indépendants.</p><p class=\"ds-card-meta\">Next.js · Supabase</p></a>",
+      "css": ".ds-card{display:block;max-width:320px;padding:24px;border-radius:16px;background:var(--card,#fff);color:var(--card-foreground,#0b0e14);border:1px solid var(--hairline,rgb(11 14 20/0.1));box-shadow:var(--shadow-card,0 1px 2px rgb(11 14 20/0.05));text-decoration:none;transition:transform 320ms cubic-bezier(0.22,1,0.36,1),box-shadow 320ms cubic-bezier(0.22,1,0.36,1),border-color 200ms;}.ds-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-raised,0 2px 6px rgb(11 14 20/0.06),0 14px 32px rgb(11 14 20/0.09));border-color:color-mix(in srgb,var(--foreground,#0b0e14) 18%,transparent);}.ds-card:active{transform:translateY(-1px) scale(0.985);transition-duration:120ms;}.ds-card:focus-visible{outline:2px solid var(--ring,#2343e6);outline-offset:2px;}.ds-card-title{margin:0;font-family: var(--font-display, 'Mona Sans', system-ui, sans-serif);font-size:21px;font-weight:650;font-stretch:106%;line-height:1.2;letter-spacing:-0.014em;}.ds-card-text{margin:8px 0 0;font-size:15px;line-height:1.5;color:var(--muted-foreground,#474e5c);}.ds-card-meta{margin:20px 0 0;font-size:13px;color:var(--tertiary-foreground,#5b6270);}"
+    },
+    {
+      "name": "Champ de recherche",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Pilule de 44 px, bordure input, anneau cobalt au focus.",
+      "html": "<input class=\"ds-input\" type=\"search\" placeholder=\"Rechercher une certification\" aria-label=\"Rechercher\">",
+      "css": ".ds-input{height:44px;width:280px;padding:0 16px;border-radius:999px;border:1px solid var(--input,#c9ced8);background:var(--card,#fff);color:var(--foreground,#0b0e14);font-size:15px;caret-color:var(--head,#2343e6);}.ds-input::placeholder{color:var(--tertiary-foreground,#5b6270);}.ds-input:focus-visible{outline:none;box-shadow:0 0 0 2px var(--ring,#2343e6);}"
+    },
+    {
+      "name": "Filtres en pilules",
+      "kind": "nav",
+      "refersTo": "filter-pill-active",
+      "description": "Filtres de l'index des projets et des certifications ; l'actif est un fond encre partagé qui glisse.",
+      "html": "<div class=\"ds-filters\"><button class=\"ds-filter ds-filter-on\" aria-pressed=\"true\">Tous <span>12</span></button><button class=\"ds-filter\" aria-pressed=\"false\">Web <span>7</span></button><button class=\"ds-filter\" aria-pressed=\"false\">Mobile <span>3</span></button></div>",
+      "css": ".ds-filters{display:flex;gap:8px;flex-wrap:wrap;}.ds-filter{height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--hairline,rgb(11 14 20/0.1));background:transparent;color:var(--foreground,#0b0e14);font-size:13px;font-weight:600;cursor:pointer;transition:background-color 200ms,color 200ms,border-color 200ms;}.ds-filter span{margin-left:6px;color:var(--tertiary-foreground,#5b6270);font-variant-numeric:tabular-nums;}.ds-filter:hover{border-color:color-mix(in srgb,var(--foreground,#0b0e14) 30%,transparent);}.ds-filter:focus-visible{outline:none;box-shadow:0 0 0 2px var(--background,#f4f5f7),0 0 0 4px var(--ring,#2343e6);}.ds-filter-on{background:var(--primary-fill,#0b0e14);color:var(--primary-foreground,#fff);border-color:transparent;}.ds-filter-on span{color:inherit;opacity:0.7;}"
+    },
+    {
+      "name": "Rail de parcours",
+      "kind": "custom",
+      "refersTo": "branch-rail",
+      "description": "Tronc vertical, HEAD en haut, chaque entrée part du tronc par une courbe vers un nœud de voie.",
+      "html": "<ol class=\"ds-rail\"><li class=\"ds-rail-head\"><span class=\"ds-head-ring\"><span></span></span><span class=\"ds-ref-h\">HEAD</span></li><li class=\"ds-rail-item\"><svg class=\"ds-rail-curve\" width=\"48\" height=\"40\" viewBox=\"0 0 48 40\" aria-hidden=\"true\"><path d=\"M 12 2 C 12 16, 20 20, 40 20\" fill=\"none\" stroke=\"var(--lane-work,#0a7a4c)\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg><span class=\"ds-node\"></span><p class=\"ds-rail-dates\">sept. 2025 – aujourd'hui <span>· 1 an 3 mois</span></p><h3 class=\"ds-rail-title\">Développeur full-stack</h3><p class=\"ds-rail-org\"><b>AUVERYS</b> Paris</p></li></ol>",
+      "css": ".ds-rail{position:relative;list-style:none;margin:0;padding:0;}.ds-rail::before{content:'';position:absolute;left:11px;top:12px;bottom:24px;width:2px;border-radius:999px;background:var(--foreground,#0b0e14);}.ds-rail-head{position:relative;display:flex;align-items:center;gap:12px;padding-bottom:40px;}.ds-head-ring{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:999px;border:2.5px solid var(--head,#2343e6);background:var(--background,#f4f5f7);box-sizing:border-box;}.ds-head-ring span{width:8px;height:8px;border-radius:999px;background:var(--head,#2343e6);}.ds-ref-h{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:var(--head,#2343e6);color:var(--card,#fff);font-family: var(--font-display, 'Mona Sans', system-ui, sans-serif);font-size:12px;font-weight:650;}.ds-rail-item{position:relative;padding-left:56px;}.ds-rail-curve{position:absolute;left:0;top:0;overflow:visible;}.ds-node{position:absolute;left:34px;top:14px;width:12px;height:12px;border-radius:999px;background:var(--lane-work,#0a7a4c);box-shadow:0 0 0 3px var(--background,#f4f5f7);}.ds-rail-dates{margin:0;font-family: var(--font-display, 'Mona Sans', system-ui, sans-serif);font-size:13px;font-weight:600;font-stretch:92%;font-variant-numeric:tabular-nums;color:var(--lane-work,#0a7a4c);}.ds-rail-dates span{color:var(--tertiary-foreground,#5b6270);}.ds-rail-title{margin:12px 0 0;font-family: var(--font-display, 'Mona Sans', system-ui, sans-serif);font-size:21px;font-weight:650;font-stretch:106%;letter-spacing:-0.014em;}.ds-rail-org{margin:8px 0 0;font-size:15px;color:var(--tertiary-foreground,#5b6270);}.ds-rail-org b{color:var(--foreground,#0b0e14);margin-right:8px;}"
+    },
+    {
+      "name": "Lien chevron",
+      "kind": "nav",
+      "refersTo": "link-chevron",
+      "description": "Lien d'action discret en cobalt suivi d'un chevron.",
+      "html": "<a class=\"ds-chevron\" href=\"#\">Voir tout <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></a>",
+      "css": ".ds-chevron{display:inline-flex;align-items:center;gap:4px;color:var(--primary,#2343e6);font-weight:500;font-size:15px;text-decoration:none;transition:opacity 150ms;}.ds-chevron:hover{text-decoration:underline;text-underline-offset:3px;}.ds-chevron:active{opacity:0.6;}.ds-chevron:focus-visible{outline:2px solid var(--ring,#2343e6);outline-offset:2px;border-radius:4px;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Branches",
+    "overview": "Le parcours est un graphe de branches. Chaque formation, poste et certification part d'un tronc à sa date de début et y revient à sa date de fin ; ce qui est en cours file jusqu'à HEAD, le présent, au bord droit (graphe horizontal) ou en haut (rail vertical). Le même graphe, avec les mêmes couleurs de voie, revient sur l'accueil, À propos, Expérience et Formation : une seule feuille, lue à des échelles différentes.\n\nTout le reste est encre sur papier froid. Le papier est un gris bleuté très clair (nuit froide en sombre), le texte et les actions principales sont à l'encre, et la couleur est réservée aux données du parcours. Les titres sont en Mona Sans élargie par l'axe de largeur, la lecture reste en police système. La densité est éditoriale sur le site public (grands titres, sections de 80 à 112 px, une idée par bloc) et sobre dans le tableau de bord (mode Operate : listes groupées, cartes, aucune mise en scène).\n\nDivergence avec le contrat de direction : il prévoyait Formation en cobalt et une voie Projets safran. Le code livre Formation en violet, le cobalt pour HEAD seul, et aucune voie Projets (les projets forment un index numéroté hors graphe). Ce document décrit le code livré.",
+    "keyCharacteristics": [
+      "Trois voies de données (Formation violet, Expérience vert, Certifications magenta) et HEAD cobalt ; aucune autre couleur décorative.",
+      "Traits de 2 à 2,5 px, nœuds ronds, certifications en losanges posés sur le tronc.",
+      "Étiquettes de référence (ref-tags) en pilule au trait, pleines pour HEAD et « en cours ».",
+      "Actions principales en pilule encre, une par zone.",
+      "Titrage Mona Sans élargie (wdth 106 à 125), lecture système, données en chiffres tabulaires.",
+      "Pied de page en champ d'encre, identique en clair et en sombre."
+    ],
+    "rules": [
+      {
+        "name": "The Lane Means Data Rule",
+        "body": "Une couleur de voie ne colore que des données de sa voie : trait, nœud, date, étiquette, puce. Jamais un bouton, un fond de section ni un ornement.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Now Rule",
+        "body": "Le cobalt désigne « maintenant » et ce qui est interactif. Il n'y a qu'un HEAD par graphe, toujours au bout du tronc.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Fill Rule",
+        "body": "Un fond plein sous du texte clair est l'encre (`--primary-fill`), jamais `--primary` : en sombre, le cobalt clair ne porte pas de texte blanc. Exception livrée : la pastille de compteur HEAD du tableau de bord (cobalt plein, texte blanc en clair, encre en sombre).",
+        "section": "colors"
+      },
+      {
+        "name": "The Wide Title Rule",
+        "body": "Titrage en Mona Sans par les utilitaires `type-*` ; on n'ajoute ni `tracking-*` ni `leading-*` par-dessus. Le display plafonne à 6rem et aucune approche ne descend sous -0,04em (valeur atteinte seulement par les initiales des plaques de projet).",
+        "section": "typography"
+      },
+      {
+        "name": "The Data Is Not A Kicker Rule",
+        "body": "`type-data` porte une donnée réelle (date, durée, compteur, numéro). La ligne de dates d'une entrée du rail et la ligne de métadonnées d'un article sont des données ; un libellé de catégorie inventé au-dessus d'un titre n'en est pas une.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat At Rest Rule",
+        "body": "Au repos, filet plus ombre `card`. L'ombre `raised` n'existe qu'au survol ou pour un élément flottant.",
+        "section": "elevation"
+      },
+      {
+        "name": "The One Glass Rule",
+        "body": "Matériaux : `material-chrome` (en-tête collant, flou 20 px), `material-thick` (barre latérale, 32 px), `material-sheet` (menu mobile, 40 px). Jamais un matériau translucide sur un autre.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** utiliser les jetons (`bg-background`, `text-muted-foreground`, `--lane`, `--head`) ; une voie se pose avec `lane-edu`, `lane-work`, `lane-cert` ou `lane-head` sur le conteneur, les enfants lisent `--lane`.",
+      "**Do** garder une seule action principale en pilule encre par zone ; le reste en `outline`, `ghost`, `tinted` ou `link-chevron`.",
+      "**Do** ouvrir chaque page publique par `PageHeader` : h1 title1, chapeau lead, actions en option.",
+      "**Do** écrire les dates, durées et compteurs en `type-data` ou `tabular-nums`.",
+      "**Do** réutiliser le graphe ou le rail pour tout contenu chronologique du parcours, avec les mêmes couleurs de voie.",
+      "**Do** conditionner tout tracé ou déplacement à `prefers-reduced-motion` et donner un repli opaque à tout matériau translucide."
+    ],
+    "donts": [
+      "**Don't** placer de sur-titre (eyebrow, kicker) au-dessus d'un titre : `type-eyebrow` n'est conservé que pour un écran existant du tableau de bord et ne doit pas servir ailleurs.",
+      "**Don't** mettre de métriques héros (gros chiffres « 12 ans », « 30 projets ») dans le premier écran ; les compteurs restent des données en `type-data` ou dans l'inventaire du tableau de bord.",
+      "**Don't** utiliser de texte en dégradé (`bg-clip-text`, `text-transparent`) ni de dégradé décoratif ; le seul `linear-gradient` du système est la trame millimétrée.",
+      "**Don't** dépasser 6rem en display ni descendre sous -0,04em d'approche.",
+      "**Don't** utiliser une couleur de voie hors de sa voie, ni le cobalt en fond sous du texte blanc (voir The Ink Fill Rule).",
+      "**Don't** utiliser de couleur Tailwind brute (`blue-600`, `slate-900`), `animate-bounce`, de boucle décorative, `hover:scale-105` sur une carte, `transition-all duration-500`, de rotation au survol, d'animation de frappe ni d'emoji décoratif dans les titres et métadonnées."
+    ]
+  }
+}
