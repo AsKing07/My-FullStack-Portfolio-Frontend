@@ -70,7 +70,7 @@ export default function SkillsPage() {
           aValue = a.name.toLowerCase();
           bValue = b.name.toLowerCase();
           break;
-        case 'level':
+        case 'level': {
           const levelOrder = {
             [SkillLevel.BEGINNER]: 1,
             [SkillLevel.INTERMEDIATE]: 2,
@@ -80,16 +80,18 @@ export default function SkillsPage() {
           aValue = levelOrder[a.level];
           bValue = levelOrder[b.level];
           break;
+        }
         case 'yearsExp':
           aValue = a.yearsExp || 0;
           bValue = b.yearsExp || 0;
           break;
-        case 'category':
+        case 'category': {
           const aCategoryName = categories.find(cat => cat.id === a.category?.id)?.name || '';
           const bCategoryName = categories.find(cat => cat.id === b.category?.id)?.name || '';
           aValue = aCategoryName.toLowerCase();
           bValue = bCategoryName.toLowerCase();
           break;
+        }
         default:
           return 0;
       }

@@ -144,7 +144,7 @@ export default function ProjectEditPage() {
       toast.success("Image principale téléchargée avec succès");
     } catch (error) {
       toast.error(
-        `Erreur lors du téléchargement de l\'image principale ` +
+        `Erreur lors du téléchargement de l'image principale ` +
           (error instanceof Error ? error.message : "")
       );
     }
@@ -185,6 +185,10 @@ export default function ProjectEditPage() {
 
   // Soumission du formulaire
   const onSubmit = async (values: FormValues) => {
+    if (!project) {
+      toast.error('Projet introuvable');
+      return;
+    }
     try {
       const payload: ProjectRequest = {
         ...values,
@@ -192,7 +196,7 @@ export default function ProjectEditPage() {
         gallery: (values.gallery || []).join(','),
         technologies: values.technologies,
       };
-      await updateProject(project?.id!, payload);
+      await updateProject(project.id, payload);
       if (!error) {
         toast.success('Projet modifié avec succès');
         router.push('/dashboard/projects');

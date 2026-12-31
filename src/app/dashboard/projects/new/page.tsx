@@ -110,7 +110,7 @@ export default function ProjectCreatePage() {
       toast.success("Image principale téléchargée avec succès");
     } catch (error) {
       toast.error(
-        `Erreur lors du téléchargement de l\'image principale ` +
+        `Erreur lors du téléchargement de l'image principale ` +
           (error instanceof Error ? error.message : "")
       );
     }

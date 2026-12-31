@@ -137,7 +137,7 @@ export default function DashboardLoginPage() {
 
         <p className="mt-6 text-center type-footnote text-muted-foreground">
           Retourner au{' '}
-          <a href="/" className="text-primary hover:underline underline-offset-2">site principal</a>
+          <Link href="/" className="text-primary hover:underline underline-offset-2">site principal</Link>
         </p>
       </Reveal>
     </main>
