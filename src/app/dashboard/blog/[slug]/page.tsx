@@ -267,7 +267,7 @@ export default function EditBlogPostPage() {
     <div className="mx-auto w-full max-w-6xl space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="type-title1">Modifier l'Article</h1>
+          <h1 className="type-title1">Modifier l&apos;Article</h1>
           <p className="type-callout mt-2 truncate text-muted-foreground">Modifier &laquo;&nbsp;{titleValue || 'Sans titre'}&nbsp;&raquo;</p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
@@ -277,7 +277,7 @@ export default function EditBlogPostPage() {
               onClick={() => window.open(`/blog/${watch('slug')}`, '_blank')}
             >
               <ExternalLink aria-hidden="true" />
-              Voir l'article
+              Voir l&apos;article
             </Button>
           )}
           <Button
@@ -448,7 +448,7 @@ export default function EditBlogPostPage() {
                     className="w-full"
                   >
                     <Globe aria-hidden="true" />
-                    Publier l'article
+                    Publier l&apos;article
                   </Button>
                 )}
               </div>
