@@ -1,6 +1,5 @@
 import { getTranslations } from 'next-intl/server';
-import { BookOpen, ChevronLeft } from 'lucide-react';
-import { Badge } from '@/components/ui/badge_component';
+import { ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button_component';
 import { Link } from '@/i18n/navigation';
 import { formatDate, pickLocalized } from '@/lib/utils';
@@ -28,6 +27,7 @@ const articleBody = [
   '[&_h3]:mt-10 [&_h3]:text-[1.3125rem] sm:[&_h3]:text-[1.5rem] [&_h3]:font-semibold [&_h3]:leading-[1.22] [&_h3]:tracking-[-0.018em]',
   '[&_h4]:mt-8 [&_h4]:text-[1.125rem] [&_h4]:font-semibold [&_h4]:leading-[1.3] [&_h4]:tracking-[-0.012em]',
   '[&_:is(h1,h2,h3,h4)]:scroll-mt-24 [&_:is(h1,h2,h3,h4)]:text-balance [&_:is(h1,h2,h3,h4)+*]:mt-4',
+  '[&_:is(h1,h2,h3)]:font-[family-name:var(--font-display)] [&_:is(h1,h2,h3)]:[font-stretch:112%]',
   // Liens : bleu, soulignement discret qui se renforce au survol
   '[&_a]:text-primary [&_a]:underline [&_a]:decoration-primary/30 [&_a]:underline-offset-[3px] [&_a]:transition-colors [&_a:hover]:decoration-primary',
   // Listes
@@ -60,9 +60,6 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     return (
       <div className="flex min-h-[70vh] w-full items-center justify-center px-5 py-16">
         <div className="flex max-w-md flex-col items-center text-center">
-          <span className="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-foreground/[0.05] text-muted-foreground">
-            <BookOpen className="h-6 w-6" aria-hidden="true" />
-          </span>
           <h1 className="type-title2 text-foreground">{t('notFound')}</h1>
           <p className="type-callout mt-3 text-muted-foreground">{t('errorPrefix')}</p>
           <Button asChild className="mt-7">
@@ -102,10 +99,9 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           </Link>
 
           <div className="pt-10 sm:pt-14">
-            {tags.length > 0 && <p className="type-eyebrow mb-3">{tags[0]}</p>}
             <h1 className="type-title1 text-foreground">{title}</h1>
             {excerpt && <p className="type-lead mt-5 text-muted-foreground">{excerpt}</p>}
-            <p className="type-footnote mt-6 text-tertiary-foreground tabular-nums">
+            <p className="type-data mt-8 flex flex-wrap items-center gap-x-2 gap-y-2 border-t border-hairline pt-5 text-tertiary-foreground tabular-nums">
               {post.user?.name && (
                 <>
                   <span className="font-medium text-muted-foreground">{post.user.name}</span>
@@ -117,6 +113,9 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               </time>
               <span aria-hidden="true"> · </span>
               {t('minRead', { minutes: post.readingTime })}
+              {tags.slice(0, 3).map((tag: string) => (
+                <span key={tag} className="ref-tag ml-1">{tag}</span>
+              ))}
             </p>
           </div>
         </header>
@@ -124,7 +123,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         {/* Image de couverture, un peu plus large que la colonne de texte */}
         {post.image && (
           <div className="mx-auto mt-10 max-w-[56rem] sm:mt-12">
-            <div className="relative aspect-[16/9] overflow-hidden rounded-[1.5rem] bg-muted ring-1 ring-hairline">
+            <div className="relative aspect-[16/9] overflow-hidden rounded-[calc(var(--radius)+0.5rem)] bg-muted ring-1 ring-hairline">
               <Image
                 fill
                 priority
@@ -156,7 +155,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             <ul className="mb-8 flex flex-wrap gap-1.5">
               {tags.map((tag: string) => (
                 <li key={tag}>
-                  <Badge variant="secondary">{tag}</Badge>
+                  <span className="ref-tag">{tag}</span>
                 </li>
               ))}
             </ul>

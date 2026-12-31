@@ -101,8 +101,12 @@ export function Header({ className = "", showAuthButton = true, navigation }: He
   ], [navigation, t])
 
   // Sous-ensemble affiché directement sur grand écran ; le reste est regroupé sous « Plus »
-  const moreHrefs = useMemo(() => ["/about", "/education", "/certifications", "/github-stats", "/blog"], [])
-  const mainNavItems = useMemo(() => navigationItems.filter((item) => !moreHrefs.includes(item.href)), [navigationItems, moreHrefs])
+  const moreHrefs = useMemo(() => ["/certifications", "/github-stats"], [])
+  // Accueil : le nom ; Contact : le bouton à droite. Le reste se lit dans l'ordre du parcours.
+  const mainNavItems = useMemo(
+    () => navigationItems.filter((item) => !moreHrefs.includes(item.href) && item.href !== "/" && item.href !== "/contact"),
+    [navigationItems, moreHrefs]
+  )
   const moreNavItems = useMemo(() => navigationItems.filter((item) => moreHrefs.includes(item.href)), [navigationItems, moreHrefs])
 
   const isActive = useCallback(
@@ -138,15 +142,21 @@ export function Header({ className = "", showAuthButton = true, navigation }: He
       <div className="container flex h-14 items-center justify-between gap-4">
         <Link
           href="/"
-          className="type-headline shrink-0 rounded-md text-foreground transition-opacity hover:opacity-70 active:opacity-50"
+          className="group flex shrink-0 items-center gap-2.5 rounded-md text-foreground transition-opacity active:opacity-60"
           aria-label={t('logoAriaLabel')}
         >
-          Charbel Sonon
+          {/* HEAD : le nœud du présent, repris du graphe du parcours */}
+          <span aria-hidden="true" className="relative flex h-5 w-5 items-center justify-center rounded-full border-2 border-[var(--head)] transition-transform duration-300 ease-[var(--ease-out-quint)] group-hover:scale-110">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--head)]" />
+          </span>
+          <span className="font-[family-name:var(--font-display)] text-[1.0625rem] font-[780] tracking-[-0.02em] [font-stretch:118%]">
+            Charbel Sonon
+          </span>
         </Link>
 
         {/* Navigation grand écran */}
         <nav
-          className="hidden lg:flex items-center gap-0.5"
+          className="hidden lg:flex items-center"
           aria-label={t('mainNavAriaLabel')}
           onMouseLeave={() => setHovered(null)}
         >
@@ -159,14 +169,15 @@ export function Header({ className = "", showAuthButton = true, navigation }: He
                 onMouseEnter={() => setHovered(item.href)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative rounded-full px-3.5 py-1.5 text-[0.875rem] font-medium tracking-[-0.006em] transition-colors duration-200",
+                  "relative flex h-14 items-center px-3 text-[0.875rem] font-medium tracking-[-0.006em] transition-colors duration-200",
                   active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 {pillTarget === item.href && (
                   <motion.span
-                    layoutId="nav-pill"
-                    className={cn("absolute inset-0 rounded-full", active && !hovered ? "bg-foreground/[0.07]" : "bg-foreground/[0.05]")}
+                    layoutId="nav-branch"
+                    aria-hidden="true"
+                    className={cn("absolute inset-x-3 bottom-3 h-0.5 rounded-full", active && !hovered ? "bg-foreground" : "bg-foreground/35")}
                     transition={springs.snappy}
                   />
                 )}
@@ -181,15 +192,16 @@ export function Header({ className = "", showAuthButton = true, navigation }: He
                 type="button"
                 onMouseEnter={() => setHovered("more")}
                 className={cn(
-                  "relative flex items-center gap-1 rounded-full px-3.5 py-1.5 text-[0.875rem] font-medium tracking-[-0.006em] transition-colors duration-200 cursor-pointer",
+                  "relative flex h-14 items-center gap-1 px-3 text-[0.875rem] font-medium tracking-[-0.006em] transition-colors duration-200 cursor-pointer",
                   isMoreActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                 )}
                 aria-label={t('moreNavAriaLabel')}
               >
                 {pillTarget === "more" && (
                   <motion.span
-                    layoutId="nav-pill"
-                    className={cn("absolute inset-0 rounded-full", isMoreActive && !hovered ? "bg-foreground/[0.07]" : "bg-foreground/[0.05]")}
+                    layoutId="nav-branch"
+                    aria-hidden="true"
+                    className={cn("absolute inset-x-3 bottom-3 h-0.5 rounded-full", isMoreActive && !hovered ? "bg-foreground" : "bg-foreground/35")}
                     transition={springs.snappy}
                   />
                 )}
@@ -217,10 +229,15 @@ export function Header({ className = "", showAuthButton = true, navigation }: He
           <LanguageSwitcher className="hidden sm:flex" />
           <ThemeToggle />
           {showAuthButton && isAuthenticated && (
-            <Button variant="tinted" size="sm" asChild className="hidden sm:inline-flex">
+            <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
               <NextLink href="/dashboard">{t('dashboard')}</NextLink>
             </Button>
           )}
+          <Button size="sm" asChild className="ml-1 hidden sm:inline-flex">
+            <Link href="/contact" aria-current={isActive("/contact") ? "page" : undefined}>
+              {t('contact')}
+            </Link>
+          </Button>
 
           <Button
             ref={buttonRef}
@@ -295,10 +312,16 @@ export function Header({ className = "", showAuthButton = true, navigation }: He
                         aria-current={active ? "page" : undefined}
                         className={cn(
                           "group flex items-center justify-between px-4 py-3 text-[1.0625rem] transition-colors active:bg-foreground/[0.06]",
-                          active ? "font-semibold text-primary" : "text-foreground"
+                          active ? "font-semibold text-foreground" : "text-foreground"
                         )}
                       >
-                        <span>{item.name}</span>
+                        <span className="flex items-center gap-3">
+                          <span
+                            aria-hidden="true"
+                            className={cn("h-2 w-2 rounded-full", active ? "bg-[var(--head)]" : "bg-foreground/15")}
+                          />
+                          {item.name}
+                        </span>
                         <ChevronRight className="h-4 w-4 text-tertiary-foreground" aria-hidden="true" />
                       </Link>
                     )

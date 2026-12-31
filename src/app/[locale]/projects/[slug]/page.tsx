@@ -11,9 +11,7 @@ import {
   ArrowUpRight,
   Github,
   Figma,
-  Calendar,
   ArrowLeft,
-  Clock,
   FolderSearch,
 } from 'lucide-react';
 import Image from 'next/image';
@@ -104,14 +102,26 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
   const techs = project.technologies ? project.technologies.split(',').map((tech) => tech.trim()) : [];
   const statusLabel = t(`status.${project.status}` as Parameters<typeof t>[0]);
 
+  const dates =
+    project.startDate || project.endDate
+      ? `${project.startDate ? formatDate(project.startDate, undefined, locale) : ''}${project.endDate ? ` – ${formatDate(project.endDate, undefined, locale)}` : ''}`
+      : null;
+  const summary = pickLocalized(project.shortDesc, project.shortDescFr, locale);
+
+  const links = [
+    project.liveUrl && { href: project.liveUrl, label: t('viewProject'), icon: ArrowUpRight, primary: true },
+    project.githubUrl && { href: project.githubUrl, label: 'GitHub', icon: Github, primary: false },
+    project.figmaUrl && { href: project.figmaUrl, label: 'Figma', icon: Figma, primary: false },
+  ].filter(Boolean) as { href: string; label: string; icon: typeof ArrowUpRight; primary: boolean }[];
+
   return (
     <article className="w-full pb-24 sm:pb-32">
       <ProjectSchema
         name={pickLocalized(project.title, project.titleFr, locale)}
-        description={pickLocalized(project.shortDesc, project.shortDescFr, locale) || pickLocalized(project.description, project.descriptionFr, locale)}
+        description={summary || pickLocalized(project.description, project.descriptionFr, locale)}
         url={`${baseUrl}/projects/${project.slug}`}
         author="Charbel SONON"
-        programmingLanguage={project.technologies ? project.technologies.split(',').map(t => t.trim()) : []}
+        programmingLanguage={techs}
         dateCreated={project.createdAt?.toString()}
         dateModified={project.updatedAt?.toString()}
       />
@@ -119,72 +129,68 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
       <div className="container pt-8 sm:pt-10">
         <BackButton label={t('back')} />
 
-        {/* En-tête : catégorie, titre, chapeau, métadonnées, actions */}
-        <Reveal as="header" className="mx-auto max-w-3xl pt-10 sm:pt-14">
-          {project.category && <p className="type-eyebrow mb-3">{project.category.name}</p>}
-          <h1 className="type-title1 text-foreground">{title}</h1>
-          {project.shortDesc && (
-            <p className="type-lead mt-4 text-muted-foreground">
-              {pickLocalized(project.shortDesc, project.shortDescFr, locale)}
-            </p>
-          )}
-
-          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 type-footnote text-muted-foreground tabular-nums">
-            <Badge variant={statusVariants[project.status] ?? 'secondary'}>{statusLabel}</Badge>
-            {project.featured && <Badge variant="default">{t('featured')}</Badge>}
-            {(project.startDate || project.endDate) && (
-              <span className="inline-flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-tertiary-foreground" aria-hidden="true" />
-                {project.startDate && formatDate(project.startDate, undefined, locale)}
-                {project.endDate && <> – {formatDate(project.endDate, undefined, locale)}</>}
-              </span>
-            )}
-            <span className="inline-flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5 text-tertiary-foreground" aria-hidden="true" />
-              {stripColon(t('updatedOn'))} {formatDate(project.updatedAt, undefined, locale)}
-            </span>
-          </div>
-
-          {(project.liveUrl || project.githubUrl || project.figmaUrl) && (
-            <div className="mt-8 flex flex-wrap gap-3">
-              {project.liveUrl && (
-                <Button asChild>
-                  <Link href={project.liveUrl} target="_blank" rel="noopener noreferrer">
-                    {t('viewProject')}
-                    <ArrowUpRight aria-hidden="true" />
-                  </Link>
-                </Button>
-              )}
-              {project.githubUrl && (
-                <Button asChild variant="secondary">
-                  <Link href={project.githubUrl} target="_blank" rel="noopener noreferrer">
-                    <Github aria-hidden="true" />
-                    GitHub
-                  </Link>
-                </Button>
-              )}
-              {project.figmaUrl && (
-                <Button asChild variant="secondary">
-                  <Link href={project.figmaUrl} target="_blank" rel="noopener noreferrer">
-                    <Figma aria-hidden="true" />
-                    Figma
-                  </Link>
-                </Button>
-              )}
+        {/* La promesse devant, la fiche technique derrière */}
+        <header className="grid gap-12 pt-10 sm:pt-14 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-end xl:grid-cols-[minmax(0,1fr)_22rem]">
+          <Reveal immediate>
+            <div className="flex flex-wrap items-center gap-2">
+              {project.category && <span className="ref-tag">{project.category.name}</span>}
+              {project.featured && <span className="ref-tag ref-tag-solid">{t('featured')}</span>}
             </div>
-          )}
-        </Reveal>
+            <h1 className="type-display mt-5 max-w-[16ch] hyphens-auto text-foreground">{title}</h1>
+            {summary && <p className="type-lead mt-6 max-w-2xl text-muted-foreground">{summary}</p>}
+            {links.length > 0 && (
+              <div className="mt-8 flex flex-wrap gap-3">
+                {links.map((link) => (
+                  <Button key={link.href} asChild size="lg" variant={link.primary ? 'default' : 'outline'}>
+                    <a href={link.href} target="_blank" rel="noopener noreferrer">
+                      {!link.primary && <link.icon aria-hidden="true" />}
+                      {link.label}
+                      {link.primary && <link.icon aria-hidden="true" />}
+                    </a>
+                  </Button>
+                ))}
+              </div>
+            )}
+          </Reveal>
 
-        {/* Image principale : grand cadre arrondi */}
+          <Reveal immediate delay={0.08}>
+            <dl className="divide-y divide-hairline border-y border-foreground/80">
+              {dates && (
+                <div className="py-4">
+                  <dt className="type-data text-tertiary-foreground">{t('dates')}</dt>
+                  <dd className="type-callout mt-1.5 text-foreground tabular-nums">{dates}</dd>
+                </div>
+              )}
+              <div className="py-4">
+                <dt className="type-data text-tertiary-foreground">{stripColon(t('statusLabel'))}</dt>
+                <dd className="mt-1.5">
+                  <Badge variant={statusVariants[project.status] ?? 'secondary'}>{statusLabel}</Badge>
+                </dd>
+              </div>
+              {techs.length > 0 && (
+                <div className="py-4">
+                  <dt className="type-data text-tertiary-foreground">{t('technologiesUsed')}</dt>
+                  <dd className="type-callout mt-1.5 text-foreground">{techs.join(' · ')}</dd>
+                </div>
+              )}
+              <div className="py-4">
+                <dt className="type-data text-tertiary-foreground">{stripColon(t('updatedOn'))}</dt>
+                <dd className="type-callout mt-1.5 text-foreground tabular-nums">{formatDate(project.updatedAt, undefined, locale)}</dd>
+              </div>
+            </dl>
+          </Reveal>
+        </header>
+
+        {/* Image principale */}
         {project.image && (
-          <Reveal delay={0.06} className="mx-auto mt-12 max-w-5xl sm:mt-16">
-            <div className="relative aspect-[16/9] overflow-hidden rounded-[1.75rem] bg-muted shadow-[var(--shadow-raised)] ring-1 ring-hairline">
+          <Reveal delay={0.06} className="mt-14 sm:mt-20">
+            <div className="relative aspect-[16/9] overflow-hidden rounded-[calc(var(--radius)+0.5rem)] bg-muted ring-1 ring-hairline">
               <Image
                 src={project.image}
                 alt={title}
                 fill
                 priority
-                sizes="(min-width: 1120px) 1024px, 100vw"
+                sizes="(min-width: 1280px) 1240px, 100vw"
                 className="object-cover"
               />
             </div>
@@ -192,26 +198,13 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
         )}
 
         {/* Colonne de lecture */}
-        <div className="mx-auto mt-16 max-w-3xl space-y-14 sm:mt-20">
+        <div className="mx-auto mt-16 max-w-3xl space-y-16 sm:mt-24">
           {project.description && (
             <Reveal as="section">
               <h2 className="type-title2 text-foreground">{t('projectDescription')}</h2>
               <p className="type-body mt-5 whitespace-pre-wrap text-foreground/85">
                 {pickLocalized(project.description, project.descriptionFr, locale)}
               </p>
-            </Reveal>
-          )}
-
-          {techs.length > 0 && (
-            <Reveal as="section">
-              <h2 className="type-headline text-foreground">{t('technologiesUsed')}</h2>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {techs.map((tech) => (
-                  <Badge key={tech} variant="secondary" className="px-3 py-1 text-[0.8125rem]">
-                    {tech}
-                  </Badge>
-                ))}
-              </div>
             </Reveal>
           )}
 
@@ -228,21 +221,21 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
 
         {/* Galerie d'images */}
         {galleryImages.length > 0 && (
-          <Reveal as="section" className="mx-auto mt-16 max-w-5xl sm:mt-20">
+          <Reveal as="section" className="mt-16 sm:mt-24">
             <h2 className="type-title2 mx-auto max-w-3xl text-foreground">
               {t('gallery', { count: galleryImages.length })}
             </h2>
-            <div className="mt-6 grid gap-5 sm:grid-cols-2">
+            <div className="mt-8 grid gap-5 sm:grid-cols-2">
               {galleryImages.map((imageUrl, index) => (
                 <div
                   key={index}
-                  className="relative aspect-[16/10] overflow-hidden rounded-[1.375rem] bg-muted ring-1 ring-hairline"
+                  className="relative aspect-[16/10] overflow-hidden rounded-[var(--radius)] bg-muted ring-1 ring-hairline"
                 >
                   <Image
                     src={imageUrl}
                     alt={`${title} - Image ${index + 1}`}
                     fill
-                    sizes="(min-width: 1120px) 500px, (min-width: 640px) 50vw, 100vw"
+                    sizes="(min-width: 1280px) 610px, (min-width: 640px) 50vw, 100vw"
                     className="object-cover"
                   />
                 </div>
@@ -251,47 +244,19 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
           </Reveal>
         )}
 
-        <div className="mx-auto mt-16 max-w-3xl space-y-10 sm:mt-20">
-          {/* Informations complémentaires : liste groupée */}
-          <Reveal as="section">
-            <h2 className="type-headline mb-3 text-foreground">{t('informations')}</h2>
-            <dl className="surface-card divide-y divide-hairline type-callout">
-              <div className="flex items-center justify-between gap-4 px-5 py-3.5">
-                <dt className="text-muted-foreground">{stripColon(t('statusLabel'))}</dt>
-                <dd>
-                  <Badge variant={statusVariants[project.status] ?? 'secondary'}>{statusLabel}</Badge>
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-4 px-5 py-3.5">
-                <dt className="text-muted-foreground">{stripColon(t('createdOn'))}</dt>
-                <dd className="text-foreground tabular-nums">{formatDate(project.createdAt, undefined, locale)}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-4 px-5 py-3.5">
-                <dt className="text-muted-foreground">{stripColon(t('updatedOn'))}</dt>
-                <dd className="text-foreground tabular-nums">{formatDate(project.updatedAt, undefined, locale)}</dd>
-              </div>
-            </dl>
-          </Reveal>
-
-          {/* Actions */}
-          <section className="flex flex-wrap items-center gap-3 border-t border-hairline pt-8">
-            <h2 className="sr-only">{t('actions')}</h2>
-            <Button asChild variant="secondary">
-              <Link href="/projects">
-                <ArrowLeft aria-hidden="true" />
-                {t('allProjects')}
-              </Link>
-            </Button>
-            {project.liveUrl && (
-              <Button asChild>
-                <Link href={project.liveUrl} target="_blank" rel="noopener noreferrer">
-                  {t('viewOnline')}
-                  <ArrowUpRight aria-hidden="true" />
-                </Link>
-              </Button>
-            )}
-          </section>
-        </div>
+        {/* Suite */}
+        <section className="mx-auto mt-20 flex max-w-3xl flex-wrap items-center gap-3 border-t border-hairline pt-8">
+          <h2 className="sr-only">{t('actions')}</h2>
+          <Button asChild variant="outline">
+            <Link href="/projects">
+              <ArrowLeft aria-hidden="true" />
+              {t('allProjects')}
+            </Link>
+          </Button>
+          <Button asChild variant="ghost">
+            <Link href="/contact">{t('talkAboutIt')}</Link>
+          </Button>
+        </section>
       </div>
     </article>
   );

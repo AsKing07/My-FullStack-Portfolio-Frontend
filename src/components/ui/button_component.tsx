@@ -5,15 +5,15 @@ import { cn } from "@/lib/utils"
 
 /**
  * Boutons en pilule. Le retour visuel arrive à l'appui (scale 0.97), pas au relâchement.
- * - default : action principale (bleu plein), une seule par zone.
- * - inverse : action forte neutre (noir en clair, blanc en sombre).
- * - tinted : action secondaire teintée de bleu.
+ * - default : action principale (encre pleine : noir en clair, blanc en sombre), une seule par zone.
+ * - inverse : même rôle sur un champ d'encre (papier sur encre).
+ * - tinted : action secondaire teintée de cobalt (la couleur de HEAD).
  * - secondary : remplissage gris.
  * - outline / ghost / link : actions discrètes.
  */
 const buttonVariants = cva(
   [
-    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium cursor-pointer select-none",
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-[family-name:var(--font-display)] font-semibold [font-stretch:104%] tracking-[-0.004em] cursor-pointer select-none",
     "transition-[transform,background-color,color,border-color,box-shadow,opacity] duration-200 ease-[var(--ease-apple)]",
     "active:scale-[0.97] active:duration-100",
     "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40",
@@ -23,8 +23,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary-fill text-primary-foreground hover:bg-[color-mix(in_srgb,var(--primary-fill)_88%,black)] dark:hover:bg-[color-mix(in_srgb,var(--primary-fill)_88%,white)]",
-        inverse: "bg-foreground text-background hover:bg-foreground/85",
+        default: "bg-primary-fill text-primary-foreground hover:bg-[color-mix(in_srgb,var(--primary-fill)_84%,var(--head))]",
+        inverse: "bg-[var(--ink-foreground)] text-[var(--ink)] hover:bg-white",
         tinted: "bg-primary/10 text-primary hover:bg-primary/15 dark:bg-primary/15 dark:hover:bg-primary/20",
         destructive: "bg-destructive text-destructive-foreground hover:bg-[color-mix(in_srgb,var(--destructive)_88%,black)]",
         outline: "border border-input bg-transparent text-foreground hover:bg-foreground/[0.04] dark:hover:bg-foreground/[0.06]",

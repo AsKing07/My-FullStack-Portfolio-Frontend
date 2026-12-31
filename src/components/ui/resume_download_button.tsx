@@ -14,6 +14,8 @@ interface ResumeDownloadButtonProps {
   size?: "default" | "sm" | "lg" | "icon";
   variant?: "default" | "outline" | "ghost" | "link" | "destructive" | "secondary" | "tinted" | "inverse";
   className?: string;
+  /** Alignement du bouton et du lien vers l'autre langue. */
+  align?: "center" | "start";
 }
 
 function triggerDownload(url: string, filename: string) {
@@ -34,6 +36,7 @@ export function ResumeDownloadButton({
   size = "lg",
   variant = "outline",
   className,
+  align = "center",
 }: ResumeDownloadButtonProps) {
   const t = useTranslations("Common");
   const locale = useLocale();
@@ -54,7 +57,7 @@ export function ResumeDownloadButton({
   };
 
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div className={align === "start" ? "flex flex-col items-start gap-2" : "flex flex-col items-center gap-2"}>
       <Button
         variant={variant}
         size={size}

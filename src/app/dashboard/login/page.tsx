@@ -58,11 +58,8 @@ export default function DashboardLoginPage() {
       <Reveal immediate className="w-full max-w-sm">
         <div className="surface-card p-8">
           <div className="flex flex-col items-center text-center">
-            <span
-              aria-hidden="true"
-              className="flex h-12 w-12 items-center justify-center rounded-[0.75rem] bg-foreground text-[1.0625rem] font-semibold tracking-[-0.01em] text-background"
-            >
-              CS
+            <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-full border-[3px] border-[var(--head)]">
+              <span className="h-4 w-4 rounded-full bg-[var(--head)]" />
             </span>
             <h1 className="mt-5 type-title2">Connexion</h1>
             <p className="mt-1.5 type-callout text-muted-foreground">

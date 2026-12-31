@@ -1,39 +1,33 @@
+/** Chargement de « Projets » : même disposition que l'index (en-tête, filtres, lignes). */
 export default function Loading() {
   return (
     <div className="w-full pb-24 sm:pb-32" aria-busy="true">
-      <div className="container pb-12 pt-16 sm:pt-24" aria-hidden="true">
-        <div className="skeleton mb-3 h-8 w-8 rounded-full" />
-        <div className="skeleton h-11 w-72 max-w-full" />
-        <div className="mt-4 max-w-2xl space-y-2.5">
+      <div className="container pb-12 pt-14 sm:pb-16 sm:pt-20" aria-hidden="true">
+        <div className="skeleton h-14 w-72 max-w-full" />
+        <div className="mt-6 max-w-2xl space-y-2.5">
           <div className="skeleton h-5" />
           <div className="skeleton h-5 w-2/3" />
         </div>
       </div>
 
       <div className="container" aria-hidden="true">
-        <div className="mb-10 flex flex-wrap gap-2">
-          {[60, 96, 80, 112, 72].map((w) => (
+        <div className="mb-8 flex flex-wrap gap-2 border-b border-hairline pb-6">
+          {[72, 96, 80, 112, 72].map((w) => (
             <div key={w} className="skeleton h-9 rounded-full" style={{ width: w }} />
           ))}
         </div>
 
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="surface-card flex flex-col overflow-hidden">
-              <div className="skeleton aspect-[16/10] rounded-none" />
-              <div className="space-y-3 p-6">
-                <div className="skeleton h-3 w-1/3" />
-                <div className="skeleton h-5 w-4/5" />
-                <div className="space-y-2 pt-1">
-                  <div className="skeleton h-3" />
-                  <div className="skeleton h-3 w-5/6" />
-                </div>
-                <div className="flex gap-1.5 pt-2">
-                  <div className="skeleton h-6 w-16 rounded-full" />
-                  <div className="skeleton h-6 w-20 rounded-full" />
-                  <div className="skeleton h-6 w-14 rounded-full" />
-                </div>
+        <div className="divide-y divide-hairline">
+          {Array.from({ length: 4 }, (_, i) => (
+            <div key={i} className="grid gap-5 py-8 sm:grid-cols-[5rem_minmax(0,1fr)] md:grid-cols-[5rem_minmax(0,1fr)_14rem] lg:grid-cols-[6rem_minmax(0,1fr)_18rem]">
+              <div className="skeleton h-4 w-12" />
+              <div className="space-y-3">
+                <div className="skeleton h-5 w-24 rounded-full" />
+                <div className="skeleton h-8 w-2/3" />
+                <div className="skeleton h-4" />
+                <div className="skeleton h-4 w-5/6" />
               </div>
+              <div className="skeleton hidden aspect-[16/10] md:block" />
             </div>
           ))}
         </div>

@@ -1,10 +1,12 @@
 import { getTranslations } from "next-intl/server";
-import { Badge } from "@/components/ui/badge_component";
-import { Card } from "@/components/ui/card_component";
 import { Reveal } from "@/components/ui/motion";
-import { Briefcase, Check, MapPin, Terminal, LightbulbIcon } from "lucide-react";
 import { ResumeDownloadButton } from "@/components/ui/resume_download_button";
 import { ErrorRetryCard } from "@/components/ui/error_retry_card";
+import { PageHeader } from "@/components/layout/page_header";
+import { ParcoursGraph } from "@/components/graph/ParcoursGraph";
+import { BranchRail, RailHead } from "@/components/graph/BranchRail";
+import { TimelineEntry, durationLabel } from "@/components/graph/TimelineEntry";
+import { buildBranches, spanParts } from "@/components/graph/parcours";
 import { cn, formatDateShort, pickLocalized } from "@/lib/utils";
 import { ExperienceService } from "@/services/experience.service";
 import { SkillsService } from "@/services/skills.service";
@@ -15,34 +17,13 @@ import { Skill } from "@/types/Skill/Skill";
 import { Category } from "@/types/Category/Category";
 import { User } from "@/types/User/User";
 
-/** Niveau de compétence sur quatre crans, pour l'indicateur discret à côté du libellé. */
+/** Niveau de compétence sur quatre crans. */
 const levelSteps: Record<string, number> = {
   BEGINNER: 1,
   INTERMEDIATE: 2,
   ADVANCED: 3,
   EXPERT: 4,
 };
-
-/** En-tête de section : pastille d'icône, grand titre, chapeau. */
-function SectionHeading({
-  icon,
-  title,
-  subtitle,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  subtitle: string;
-}) {
-  return (
-    <Reveal className="mb-10 max-w-2xl sm:mb-12">
-      <span className="mb-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
-        {icon}
-      </span>
-      <h2 className="type-title1 text-foreground">{title}</h2>
-      <p className="type-lead mt-3 text-muted-foreground">{subtitle}</p>
-    </Reveal>
-  );
-}
 
 interface ExperiencePageProps {
   params: Promise<{ locale: string }>;
@@ -51,6 +32,7 @@ interface ExperiencePageProps {
 export default async function ExperiencePage({ params }: ExperiencePageProps) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "Experience" });
+  const tg = await getTranslations({ locale, namespace: "Graph" });
   const tCommon = await getTranslations({ locale, namespace: "Common" });
   const softSkills = t.raw("softSkillsList") as string[];
 
@@ -67,9 +49,9 @@ export default async function ExperiencePage({ params }: ExperiencePageProps) {
       CategoryService.getCategories(),
       UserService.getUserPublic(),
     ]);
-    experiences = expRes.data.items;
-    skills = skillsRes.data.items;
-    categories = catRes.data.items;
+    experiences = expRes.data.items ?? [];
+    skills = skillsRes.data.items ?? [];
+    categories = catRes.data.items ?? [];
     user = userRes.data.items;
   } catch (err) {
     error = err instanceof Error ? err.message : "Unknown error";
@@ -86,211 +68,151 @@ export default async function ExperiencePage({ params }: ExperiencePageProps) {
     );
   }
 
-  const skillsByCategory = categories.reduce<Record<string, Skill[]>>((acc, cat) => {
-    acc[cat.name] = skills.filter((s) => s.category?.id === cat.id);
-    return acc;
-  }, {});
+  const sorted = [...experiences].sort((a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime());
+  const branches = buildBranches({ experiences, locale });
+  const skillsByCategory = categories
+    .map((cat) => ({ cat, items: skills.filter((s) => s.category?.id === cat.id) }))
+    .filter((group) => group.items.length > 0);
+
+  const graphLabels = {
+    title: tg("laneTitle", { lane: tg("lanes.work") }),
+    present: tg("present"),
+    head: tg("head"),
+    lanes: { work: tg("lanes.work"), edu: tg("lanes.edu"), cert: tg("lanes.cert") },
+    hint: tg("hintSingle"),
+  };
 
   return (
-    <div className="flex w-full flex-col">
-      {/* En-tête de page */}
-      <header className="container pb-12 pt-16 sm:pt-24">
-        <Reveal>
-          <h1 className="type-title1 text-foreground">{t("heroTitle")}</h1>
-          <p className="type-lead mt-4 max-w-2xl text-muted-foreground">{t("heroSubtitle")}</p>
-        </Reveal>
-        <Reveal delay={0.06} className="mt-8 inline-flex">
-          <ResumeDownloadButton
-            resumeUrl={user?.resumeUrl}
-            resumeUrlFr={user?.resumeUrlFr}
-            name={user?.name}
-            label={t("downloadResume")}
-            size="lg"
-            variant="default"
-          />
-        </Reveal>
-      </header>
+    <div className="lane-work flex w-full flex-col">
+      <PageHeader title={t("heroTitle")} lead={t("heroSubtitle")}>
+        <ResumeDownloadButton
+          resumeUrl={user?.resumeUrl}
+          resumeUrlFr={user?.resumeUrlFr}
+          name={user?.name}
+          label={t("downloadResume")}
+          size="lg"
+          variant="default"
+          align="start"
+        />
+      </PageHeader>
 
-      {/* Chronologie */}
-      <section className="surface-grouped py-20 sm:py-24">
-        <div className="container">
-          <SectionHeading
-            icon={<Briefcase className="h-4 w-4" aria-hidden="true" />}
-            title={t("timelineTitle")}
-            subtitle={t("timelineSubtitle")}
-          />
+      {branches.length > 0 && (
+        <div className="container pb-16">
+          <ParcoursGraph branches={branches} labels={graphLabels} locale={locale} avatarUrl={user?.avatarUrl} lanes={["work"]} reservedHeight={180} />
+        </div>
+      )}
 
-          <ol className="flex flex-col">
-            {(Array.isArray(experiences) ? experiences : [])
-              .sort((a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime())
-              .map((exp, i) => {
-                const isCurrent = exp.current || !exp.endDate;
-                const dates = (
-                  <>
-                    {formatDateShort(exp.startDate, locale)} – {exp.current || !exp.endDate ? t("present") : formatDateShort(exp.endDate, locale)}
-                  </>
-                );
-                return (
-                  <Reveal
-                    as="li"
-                    key={exp.id}
-                    delay={Math.min(i, 4) * 0.06}
-                    className="group grid md:grid-cols-[10rem_1fr] md:gap-8"
-                  >
-                    {/* Dates dans la marge (écrans larges) */}
-                    <p className="type-footnote hidden pt-7 text-right text-tertiary-foreground tabular-nums md:block">
-                      {dates}
-                    </p>
-
-                    <div className="relative pb-6 pl-8 group-last:pb-0 sm:pl-10">
-                      {/* Filet vertical et repère */}
-                      <span
-                        aria-hidden="true"
-                        className="absolute bottom-0 left-[3px] top-0 w-px bg-hairline group-first:top-8 group-last:bottom-auto group-last:h-8"
-                      />
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "absolute left-0 top-[1.875rem] h-[7px] w-[7px] rounded-full ring-4 ring-muted",
-                          isCurrent ? "bg-primary" : "bg-tertiary-foreground"
-                        )}
-                      />
-
-                      <Card className="p-6 sm:p-7">
-                        <p className="type-footnote text-tertiary-foreground tabular-nums md:hidden">{dates}</p>
-                        <div className="mt-2 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 md:mt-0">
-                          <h3 className="type-title3 text-foreground">
-                            {pickLocalized(exp.title, exp.titleFr, locale)}
-                          </h3>
-                          <Badge variant="outline" className="mt-0.5">
-                            {t(`employmentTypes.${exp.type}` as Parameters<typeof t>[0])}
-                          </Badge>
-                        </div>
-                        <p className="type-callout mt-1 flex flex-wrap items-center gap-x-1.5 text-muted-foreground">
-                          <span>{exp.company}</span>
-                          {exp.location && (
-                            <span className="inline-flex items-center gap-1 text-tertiary-foreground">
-                              <span aria-hidden="true">·</span>
-                              <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                              {exp.location}
-                            </span>
-                          )}
-                        </p>
-
-                        <div className="type-callout mt-4 text-muted-foreground">
-                          {pickLocalized(exp.description, exp.descriptionFr, locale)}
-                        </div>
-
-                        {exp.technologies && (
-                          <div className="mt-5 flex flex-wrap gap-1.5">
-                            {exp.technologies.split(",").map((tech) => (
-                              <Badge key={tech.trim()} variant="secondary">
-                                {tech.trim()}
-                              </Badge>
-                            ))}
-                          </div>
-                        )}
-                      </Card>
-                    </div>
-                  </Reveal>
-                );
-              })}
-          </ol>
+      {/* Rail : du présent vers les débuts */}
+      <section aria-labelledby="timeline-title" className="border-t border-hairline py-20 sm:py-24">
+        <div className="container grid gap-12 lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[22rem_minmax(0,1fr)]">
+          <Reveal>
+            <h2 id="timeline-title" className="type-title2 hyphens-auto text-foreground lg:sticky lg:top-24">
+              {t("timelineTitle")}
+            </h2>
+          </Reveal>
+          <BranchRail>
+            <RailHead label={tg("head")} detail={user?.location?.replace(/\s*\|\s*/g, ", ")} />
+            {sorted.map((exp, i) => {
+              const open = exp.current || !exp.endDate;
+              const start = new Date(exp.startDate).getTime();
+              const end = open ? null : new Date(exp.endDate as Date).getTime();
+              return (
+                <TimelineEntry
+                  key={exp.id}
+                  id={exp.id}
+                  lane="work"
+                  open={open}
+                  index={i}
+                  dates={`${formatDateShort(exp.startDate, locale)} – ${open ? t("present") : formatDateShort(exp.endDate as Date, locale)}`}
+                  duration={durationLabel(spanParts(start, end), (key, count) => tg(key, { count }))}
+                  title={pickLocalized(exp.title, exp.titleFr, locale)}
+                  org={exp.company}
+                  place={exp.location}
+                  tags={[
+                    { label: t(`employmentTypes.${exp.type}` as Parameters<typeof t>[0]) },
+                    ...(open ? [{ label: tg("ongoing"), solid: true }] : []),
+                  ]}
+                  description={pickLocalized(exp.description, exp.descriptionFr, locale)}
+                  stack={(exp.technologies ?? "").split(",").map((s) => s.trim()).filter(Boolean)}
+                  stackLabel={tg("stack")}
+                />
+              );
+            })}
+          </BranchRail>
         </div>
       </section>
 
       {/* Compétences techniques */}
-      <section className="py-20 sm:py-24">
-        <div className="container">
-          <SectionHeading
-            icon={<Terminal className="h-4 w-4" aria-hidden="true" />}
-            title={t("skillsTitle")}
-            subtitle={t("skillsSubtitle")}
-          />
-
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {categories.map((cat, catIndex) =>
-              skillsByCategory[cat.name] && skillsByCategory[cat.name].length > 0 ? (
-                <Reveal key={cat.id} delay={Math.min(catIndex, 5) * 0.06} className="h-full">
-                  <Card className="flex h-full flex-col p-6">
-                    <div className="flex items-center gap-3">
-                      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                        {cat.icon ? (
-                          <i className={cn(cat.icon, "text-base")} aria-hidden="true" />
-                        ) : (
-                          <Terminal className="h-4 w-4" aria-hidden="true" />
-                        )}
-                      </span>
-                      <div className="min-w-0">
-                        <h3 className="type-headline text-foreground">{cat.name}</h3>
-                        <p className="type-footnote text-tertiary-foreground tabular-nums">
-                          {t("skillsCount", { count: skillsByCategory[cat.name].length })}
-                        </p>
-                      </div>
-                    </div>
-
-                    <ul className="mt-5 divide-y divide-hairline border-t border-hairline">
-                      {skillsByCategory[cat.name].map((skill) => {
-                        const steps = skill.level ? levelSteps[skill.level] ?? 0 : 0;
-                        return (
-                          <li key={skill.id} className="flex items-center justify-between gap-4 py-2.5">
-                            <span className="type-callout flex min-w-0 items-center gap-2 text-foreground">
-                              {skill.icon && (
-                                <i className={cn(skill.icon, "w-4 text-center text-sm text-muted-foreground")} aria-hidden="true" />
-                              )}
-                              <span className="truncate">{skill.name}</span>
-                            </span>
-                            {skill.level && (
-                              <span className="flex shrink-0 items-center gap-2">
-                                <span className="type-footnote text-tertiary-foreground">
-                                  {t(`levels.${skill.level}` as Parameters<typeof t>[0])}
-                                </span>
-                                <span className="flex gap-0.5" aria-hidden="true">
-                                  {[1, 2, 3, 4].map((step) => (
-                                    <span
-                                      key={step}
-                                      className={cn(
-                                        "h-1 w-2.5 rounded-full",
-                                        step <= steps ? "bg-primary" : "bg-foreground/10"
-                                      )}
-                                    />
-                                  ))}
-                                </span>
+      {skillsByCategory.length > 0 && (
+        <section aria-labelledby="skills-title" className="surface-grouped border-t border-hairline py-20 sm:py-24">
+          <div className="container grid gap-12 lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[22rem_minmax(0,1fr)]">
+            <Reveal>
+              <h2 id="skills-title" className="type-title2 hyphens-auto text-foreground">{t("skillsTitle")}</h2>
+              <p className="type-callout mt-3 text-muted-foreground">{t("skillsSubtitle")}</p>
+            </Reveal>
+            <div className="grid gap-x-10 gap-y-12 sm:grid-cols-2">
+              {skillsByCategory.map(({ cat, items }, catIndex) => (
+                <Reveal key={cat.id} delay={Math.min(catIndex, 5) * 0.05}>
+                  <h3 className="type-data flex items-center justify-between border-b border-foreground pb-2 text-foreground">
+                    <span className="flex items-center gap-2">
+                      {cat.icon && <i className={cn(cat.icon, "text-sm")} aria-hidden="true" />}
+                      {cat.name.trim()}
+                    </span>
+                    <span className="text-tertiary-foreground">{t("skillsCount", { count: items.length })}</span>
+                  </h3>
+                  <ul className="divide-y divide-hairline">
+                    {items.map((skill) => {
+                      const steps = skill.level ? levelSteps[skill.level] ?? 0 : 0;
+                      return (
+                        <li key={skill.id} className="flex items-center justify-between gap-4 py-3">
+                          <span className="type-callout min-w-0 text-foreground">
+                            <span className="truncate">{skill.name}</span>
+                          </span>
+                          {skill.level && (
+                            <span className="flex shrink-0 items-center gap-2.5">
+                              <span className="type-footnote text-tertiary-foreground">
+                                {t(`levels.${skill.level}` as Parameters<typeof t>[0])}
                               </span>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </Card>
+                              <span className="flex items-center gap-1" aria-hidden="true">
+                                {[1, 2, 3, 4].map((step) => (
+                                  <span
+                                    key={step}
+                                    className={cn(
+                                      "h-2 w-2 rounded-full",
+                                      step <= steps ? "bg-[var(--lane)]" : "border border-foreground/25"
+                                    )}
+                                  />
+                                ))}
+                              </span>
+                            </span>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </Reveal>
-              ) : null
-            )}
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Savoir-être */}
-      <section className="surface-grouped py-20 sm:py-24">
-        <div className="container">
-          <SectionHeading
-            icon={<LightbulbIcon className="h-4 w-4" aria-hidden="true" />}
-            title={t("softSkillsTitle")}
-            subtitle={t("softSkillsSubtitle")}
-          />
-
-          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {softSkills.map((skill, index) => (
-              <Reveal as="li" key={skill} delay={Math.min(index, 5) * 0.06}>
-                <Card className="flex h-full items-center gap-4 p-5">
-                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                    <Check className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <h3 className="type-headline text-foreground">{skill}</h3>
-                </Card>
-              </Reveal>
-            ))}
-          </ul>
+      <section aria-labelledby="soft-title" className="border-t border-hairline py-20 sm:py-24">
+        <div className="container grid gap-12 lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[22rem_minmax(0,1fr)]">
+          <Reveal>
+            <h2 id="soft-title" className="type-title2 hyphens-auto text-foreground">{t("softSkillsTitle")}</h2>
+            <p className="type-callout mt-3 text-muted-foreground">{t("softSkillsSubtitle")}</p>
+          </Reveal>
+          <Reveal as="div">
+            <ul className="flex flex-wrap gap-x-3 gap-y-4">
+              {softSkills.map((skill) => (
+                <li key={skill} className="font-[family-name:var(--font-display)] text-[clamp(1.375rem,2.4vw,2rem)] font-[700] leading-none tracking-[-0.02em] text-foreground [font-stretch:112%] after:ml-3 after:text-foreground/25 after:content-['/'] last:after:content-none">
+                  {skill}
+                </li>
+              ))}
+            </ul>
+          </Reveal>
         </div>
       </section>
     </div>
