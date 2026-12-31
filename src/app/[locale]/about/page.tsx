@@ -77,7 +77,9 @@ export default async function AboutPage({ params }: AboutPageProps) {
   const restOfBio = trimmedBio.slice(firstSentence.length).trim();
   const paragraphs = [firstSentence, ...restOfBio.split(/\n\s*\n/)].map((p) => p.trim()).filter(Boolean);
   // Les emoji du titre de profil se lisent mal dans une fiche.
-  const plainTitle = user?.title?.replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u200d\ufe0f]/gu, '').replace(/\s+/g, ' ').trim();
+  const plainTitle = user?.title
+    ?.replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/gu, '')
+    .replace(/\u200d|\ufe0f/g, '').replace(/\s+/g, ' ').trim();
   const branches = buildBranches({ experiences, educations, certifications, locale });
   const current = ongoing(branches);
 
